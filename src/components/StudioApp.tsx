@@ -1,0 +1,1399 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  Download,
+  FilePlus2,
+  Loader2,
+  RefreshCw,
+  Shuffle,
+  Trash2,
+} from 'lucide-react';
+import type {
+  AdultMazeDifficulty,
+  AgeGroup,
+  AnyPuzzle,
+  BookletLayoutMode,
+  ClueScale,
+  CrosswordGridSize,
+  Difficulty,
+  DotNumberingStyle,
+  ExportPdfRequest,
+  KidsDotLevel,
+  KidsMazeIconPairId,
+  Language,
+  MazeGeometry,
+  PuzzleType,
+} from '@/lib/types';
+import {
+  getCrosswordThemes,
+  getDataSummary,
+  getDotShapes,
+} from '@/lib/data/registry';
+import { generateBookletBatch, generatePuzzle } from '@/lib/engines/generatePuzzle';
+import { formatNumber, randomSeed } from '@/lib/engines/prng';
+import {
+  renderCoverSheetHtml,
+  renderInsideCoverSheetHtml,
+  renderPuzzleSheetHtml,
+} from '@/lib/render/letterPageHtml';
+import { getKidsPairLabels } from '@/lib/render/mazeSvg';
+import { STRINGS } from '@/lib/i18n';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { LetterPreview } from '@/components/LetterPreview';
+import { ShapeGallery } from '@/components/ShapeGallery';
+
+type StudioMode = 'single' | 'booklet';
+type PreviewSide = 'front' | 'back';
+type StageView = 'front' | 'back' | 'gallery';
+type BookletSelection =
+  | { kind: 'cover' }
+  | { kind: 'inside-cover' }
+  | { kind: 'puzzle'; index: number; side: PreviewSide };
+
+const KIDS_ICON_PAIRS: KidsMazeIconPairId[] = [
+  'bunny-carrot',
+  'rocket-star',
+  'bee-flower',
+  'cat-fish',
+  'boat-island',
+  'car-house',
+];
+
+function getPuzzleDisplayTitle(p: AnyPuzzle, lang: Language): { title: string; subtitle: string } {
+  if (p.kind === 'crossword') {
+    const words = p.across.length + p.down.length;
+    return {
+      title: lang === 'fa' ? `کراس‌ورد · ${p.themeTitle}` : `${p.themeTitle} Crossword`,
+      subtitle:
+        lang === 'fa'
+          ? `${formatNumber(words, lang, p.usePersianDigits)} کلمه · ${formatNumber(p.rows, lang, p.usePersianDigits)}×${formatNumber(p.cols, lang, p.usePersianDigits)}`
+          : `${words} words · ${p.rows}×${p.cols}`,
+    };
+  }
+  if (p.kind === 'maze') {
+    const geo =
+      p.geometry === 'circle'
+        ? lang === 'fa'
+          ? 'دایره‌ای'
+          : 'Circular'
+        : p.geometry === 'hex'
+          ? lang === 'fa'
+            ? 'شش‌ضلعی'
+            : 'Hexagonal'
+          : lang === 'fa'
+            ? 'کلاسیک'
+            : 'Classic';
+    return {
+      title: lang === 'fa' ? `ماز ${geo}` : `${geo} Maze`,
+      subtitle: p.difficultyLabel,
+    };
+  }
+  const shapeName = lang === 'fa' ? p.titleFa : p.titleEn;
+  return {
+    title: lang === 'fa' ? `نقطه‌به‌نقطه · ${shapeName}` : `Dot-to-Dot · ${shapeName}`,
+    subtitle:
+      lang === 'fa'
+        ? `${formatNumber(p.totalDots, lang, p.usePersianDigits)} نقطه`
+        : `${p.totalDots} dots`,
+  };
+}
+
+export function StudioApp() {
+  const [mode, setMode] = useState<StudioMode>('single');
+  const [lang, setLang] = useState<Language>('en');
+  const [ageGroup, setAgeGroup] = useState<AgeGroup>('adults');
+  const [puzzleType, setPuzzleType] = useState<PuzzleType>('crossword');
+  const [usePersianDigits, setUsePersianDigits] = useState(true);
+  const [side, setSide] = useState<PreviewSide>('front');
+  const [stageView, setStageView] = useState<StageView>('front');
+  const [seed, setSeed] = useState(202612);
+
+  // Crossword controls
+  const [themeId, setThemeId] = useState('mixed');
+  const [gridSize, setGridSize] = useState<CrosswordGridSize>(13);
+  const [clueScale, setClueScale] = useState<ClueScale>('large');
+
+  // Maze controls
+  const [kidsMazeDifficulty, setKidsMazeDifficulty] = useState<Difficulty>('easy');
+  const [adultMazeDifficulty, setAdultMazeDifficulty] = useState<AdultMazeDifficulty>('medium');
+  const [mazeGeometry, setMazeGeometry] = useState<MazeGeometry>('rect');
+  const [iconPairId, setIconPairId] = useState<KidsMazeIconPairId>('bunny-carrot');
+
+  // Dot-to-dot controls
+  const [shapeId, setShapeId] = useState<string>('adults-owl');
+  const [shapeCategory, setShapeCategory] = useState<string>('all');
+  const [numberingStyle, setNumberingStyle] = useState<DotNumberingStyle>('sequential');
+  const [spoilerFree, setSpoilerFree] = useState(false);
+  const [kidsDotLevel, setKidsDotLevel] = useState<KidsDotLevel>('normal');
+  const [showKidsGuide, setShowKidsGuide] = useState(true);
+
+  // Booklet state
+  const [bookletPuzzles, setBookletPuzzles] = useState<AnyPuzzle[]>([]);
+  const [randomTotal, setRandomTotal] = useState(8);
+  const [customCrosswords, setCustomCrosswords] = useState(3);
+  const [customMazes, setCustomMazes] = useState(3);
+  const [customDots, setCustomDots] = useState(2);
+  const [includeCover, setIncludeCover] = useState(true);
+  const [coverTitle, setCoverTitle] = useState(STRINGS.en.defaultCoverTitleAdults);
+  const [coverSubtitle, setCoverSubtitle] = useState(STRINGS.en.defaultCoverSubAdults);
+  const [layoutMode, setLayoutMode] = useState<BookletLayoutMode>('duplex');
+  const [shuffleOrder, setShuffleOrder] = useState(true);
+  const [bookletSelection, setBookletSelection] = useState<BookletSelection>({ kind: 'cover' });
+
+  // Export & feedback
+  const [isExporting, setIsExporting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const t = STRINGS[lang];
+  const dataSummary = useMemo(() => getDataSummary(), []);
+  const themes = useMemo(() => getCrosswordThemes(lang), [lang]);
+  const shapes = useMemo(() => getDotShapes(ageGroup), [ageGroup]);
+  const shapeCategories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of shapes) {
+      map.set(s.categoryEn, lang === 'fa' ? s.categoryFa : s.categoryEn);
+    }
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+  }, [shapes, lang]);
+  const filteredShapes = useMemo(() => {
+    if (shapeCategory === 'all') return shapes;
+    return shapes.filter((s) => s.categoryEn === shapeCategory);
+  }, [shapes, shapeCategory]);
+
+  // Sync document dir & lang attribute
+  useEffect(() => {
+    document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Keep cover defaults aligned when user switches language or age group
+  useEffect(() => {
+    const s = STRINGS[lang];
+    setCoverTitle(ageGroup === 'kids' ? s.defaultCoverTitleKids : s.defaultCoverTitleAdults);
+    setCoverSubtitle(ageGroup === 'kids' ? s.defaultCoverSubKids : s.defaultCoverSubAdults);
+  }, [lang, ageGroup]);
+
+  // Auto-switch away from Crossword for Kids 4-5, and keep valid theme/shape ids
+  const handleAgeChange = (nextAge: AgeGroup) => {
+    setAgeGroup(nextAge);
+    if (nextAge === 'kids' && puzzleType === 'crossword') {
+      setPuzzleType('maze');
+    }
+    const nextShapes = getDotShapes(nextAge);
+    setShapeId(nextShapes[0].id);
+    setShapeCategory('all');
+    setSpoilerFree(false);
+    setSide('front');
+    if (stageView === 'back') setStageView('front');
+  };
+
+  const handleLanguageChange = (nextLang: Language) => {
+    setLang(nextLang);
+    setThemeId('mixed');
+    setUsePersianDigits(nextLang === 'fa');
+  };
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 2200);
+  };
+
+  const effectiveType: PuzzleType =
+    ageGroup === 'kids' && puzzleType === 'crossword' ? 'maze' : puzzleType;
+
+  // Live generated single puzzle (deterministic for current seed & controls)
+  const currentPuzzle = useMemo<AnyPuzzle>(() => {
+    return generatePuzzle({
+      type: effectiveType,
+      lang,
+      ageGroup,
+      seed,
+      usePersianDigits,
+      themeId,
+      gridSize,
+      clueScale,
+      kidsMazeDifficulty,
+      adultMazeDifficulty,
+      mazeGeometry,
+      iconPairId,
+      shapeId,
+      numberingStyle,
+      kidsDotLevel,
+      showKidsGuide,
+    });
+  }, [
+    effectiveType,
+    lang,
+    ageGroup,
+    seed,
+    usePersianDigits,
+    themeId,
+    gridSize,
+    clueScale,
+    kidsMazeDifficulty,
+    adultMazeDifficulty,
+    mazeGeometry,
+    iconPairId,
+    shapeId,
+    numberingStyle,
+    kidsDotLevel,
+    showKidsGuide,
+  ]);
+
+  const currentSheetHtml = useMemo(() => {
+    return renderPuzzleSheetHtml(currentPuzzle, side);
+  }, [currentPuzzle, side]);
+
+  const bookletOptions = useMemo(
+    () => ({
+      includeCover,
+      coverTitle,
+      coverSubtitle,
+      layoutMode,
+      lang,
+      ageGroup,
+      usePersianDigits,
+    }),
+    [includeCover, coverTitle, coverSubtitle, layoutMode, lang, ageGroup, usePersianDigits],
+  );
+
+  const bookletPageCount = useMemo(() => {
+    const coverPages = includeCover ? (layoutMode === 'duplex' ? 2 : 1) : 0;
+    return coverPages + bookletPuzzles.length * 2;
+  }, [bookletPuzzles.length, includeCover, layoutMode]);
+
+  const bookletPreviewHtml = useMemo(() => {
+    if (bookletPuzzles.length === 0) {
+      return renderCoverSheetHtml(bookletOptions, 0);
+    }
+    if (bookletSelection.kind === 'cover') {
+      return renderCoverSheetHtml(bookletOptions, bookletPuzzles.length);
+    }
+    if (bookletSelection.kind === 'inside-cover') {
+      return renderInsideCoverSheetHtml(bookletOptions);
+    }
+    const target = bookletPuzzles[bookletSelection.index] || bookletPuzzles[0];
+    return renderPuzzleSheetHtml(target, bookletSelection.side, bookletSelection.index * 2 + (includeCover ? (layoutMode === 'duplex' ? 3 : 2) : 1) + (bookletSelection.side === 'back' ? 1 : 0));
+  }, [bookletPuzzles, bookletSelection, bookletOptions, includeCover, layoutMode]);
+
+  const handleGenerateNew = () => {
+    if (effectiveType === 'dot-to-dot') {
+      const idx = shapes.findIndex((s) => s.id === shapeId);
+      const nextShape = shapes[(idx + 1 + Math.floor(Math.random() * Math.max(1, shapes.length - 1))) % shapes.length];
+      setShapeId(nextShape.id);
+    }
+    if (effectiveType === 'maze' && ageGroup === 'kids') {
+      const curIdx = KIDS_ICON_PAIRS.indexOf(iconPairId);
+      setIconPairId(KIDS_ICON_PAIRS[(curIdx + 1) % KIDS_ICON_PAIRS.length]);
+    }
+    setSeed(randomSeed());
+  };
+
+  const handleAddToBooklet = () => {
+    setBookletPuzzles((prev) => [...prev, currentPuzzle]);
+    showToast(t.addedToast);
+  };
+
+  const handleBuildRandomBooklet = () => {
+    const total = Math.max(2, Math.min(24, randomTotal));
+    let cw = 0;
+    let mz = 0;
+    let d2d = 0;
+    if (ageGroup === 'kids') {
+      mz = Math.ceil(total / 2);
+      d2d = total - mz;
+    } else {
+      cw = Math.floor(total / 3);
+      mz = Math.floor(total / 3);
+      d2d = total - cw - mz;
+      if (cw === 0 && total >= 3) cw = 1;
+    }
+    const batch = generateBookletBatch({
+      lang,
+      ageGroup,
+      usePersianDigits,
+      crosswordCount: cw,
+      mazeCount: mz,
+      dotToDotCount: d2d,
+      kidsDotLevel,
+      showKidsGuide,
+      seed: randomSeed(),
+      shuffle: shuffleOrder,
+    });
+    setBookletPuzzles(batch);
+    setBookletSelection(includeCover ? { kind: 'cover' } : { kind: 'puzzle', index: 0, side: 'front' });
+  };
+
+  const handleBuildCustomBooklet = () => {
+    const cw = ageGroup === 'adults' ? Math.max(0, customCrosswords) : 0;
+    const mz = Math.max(0, customMazes);
+    const d2d = Math.max(0, customDots);
+    if (cw + mz + d2d === 0) return;
+
+    const batch = generateBookletBatch({
+      lang,
+      ageGroup,
+      usePersianDigits,
+      crosswordCount: cw,
+      mazeCount: mz,
+      dotToDotCount: d2d,
+      kidsDotLevel,
+      showKidsGuide,
+      seed: randomSeed(),
+      shuffle: shuffleOrder,
+    });
+    setBookletPuzzles(batch);
+    setBookletSelection(includeCover ? { kind: 'cover' } : { kind: 'puzzle', index: 0, side: 'front' });
+  };
+
+  const handleRegenerateBookletItem = (idx: number) => {
+    const old = bookletPuzzles[idx];
+    const nextSeed = randomSeed();
+    let replacement: AnyPuzzle;
+    if (old.kind === 'crossword') {
+      const otherWords = new Set<string>();
+      bookletPuzzles.forEach((p, i) => {
+        if (i !== idx && p.kind === 'crossword') p.usedWords.forEach((w) => otherWords.add(w));
+      });
+      replacement = generatePuzzle(
+        {
+          type: 'crossword',
+          lang: old.lang,
+          ageGroup: 'adults',
+          seed: nextSeed,
+          usePersianDigits: old.usePersianDigits,
+          themeId: old.themeId,
+          gridSize: old.gridSize,
+          clueScale: old.clueScale,
+        },
+        otherWords,
+      );
+    } else if (old.kind === 'maze') {
+      replacement = generatePuzzle({
+        type: 'maze',
+        lang: old.lang,
+        ageGroup: old.ageGroup,
+        seed: nextSeed,
+        usePersianDigits: old.usePersianDigits,
+        mazeGeometry: old.geometry,
+        kidsMazeDifficulty: old.ageGroup === 'kids' ? (old.difficultyKey as Difficulty) : undefined,
+        adultMazeDifficulty: old.ageGroup === 'adults' ? (old.difficultyKey as AdultMazeDifficulty) : undefined,
+      });
+    } else {
+      const pool = getDotShapes(old.ageGroup);
+      const otherIds = new Set(bookletPuzzles.filter((_, i) => i !== idx && _.kind === 'dot-to-dot').map((_) => (_.kind === 'dot-to-dot' ? _.shapeId : '')));
+      const unused = pool.filter((s) => !otherIds.has(s.id));
+      const pickPool = unused.length > 0 ? unused : pool;
+      const picked = pickPool[Math.floor(Math.random() * pickPool.length)];
+      replacement = generatePuzzle({
+        type: 'dot-to-dot',
+        lang: old.lang,
+        ageGroup: old.ageGroup,
+        seed: nextSeed,
+        usePersianDigits: old.usePersianDigits,
+        shapeId: picked.id,
+        dotDensity: old.dotDensity,
+        numberingStyle: old.numberingStyle,
+        showAdultHints: old.showAdultHints,
+        kidsDotLevel: old.kidsDotLevel,
+        showKidsGuide: old.showKidsGuide,
+      });
+    }
+    setBookletPuzzles((prev) => prev.map((item, i) => (i === idx ? replacement : item)));
+  };
+
+  const handleMoveItem = (idx: number, delta: -1 | 1) => {
+    const target = idx + delta;
+    if (target < 0 || target >= bookletPuzzles.length) return;
+    setBookletPuzzles((prev) => {
+      const copy = prev.slice();
+      [copy[idx], copy[target]] = [copy[target], copy[idx]];
+      return copy;
+    });
+    if (bookletSelection.kind === 'puzzle' && bookletSelection.index === idx) {
+      setBookletSelection({ ...bookletSelection, index: target });
+    }
+  };
+
+  const handleRemoveItem = (idx: number) => {
+    setBookletPuzzles((prev) => {
+      const next = prev.filter((_, i) => i !== idx);
+      if (next.length === 0) {
+        setBookletSelection({ kind: 'cover' });
+      } else if (bookletSelection.kind === 'puzzle' && bookletSelection.index >= next.length) {
+        setBookletSelection({ kind: 'puzzle', index: next.length - 1, side: 'front' });
+      }
+      return next;
+    });
+  };
+
+  const downloadPdf = async (payload: ExportPdfRequest) => {
+    setIsExporting(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/export-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${payload.filename || 'inkpress-puzzle'}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch {
+      setErrorMsg(t.errorExport);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const puzzleTypeOptions =
+    ageGroup === 'kids'
+      ? [
+          { value: 'maze' as PuzzleType, label: t.typeMaze },
+          { value: 'dot-to-dot' as PuzzleType, label: t.typeDotToDot },
+        ]
+      : [
+          { value: 'crossword' as PuzzleType, label: t.typeCrossword },
+          { value: 'maze' as PuzzleType, label: t.typeMaze },
+          { value: 'dot-to-dot' as PuzzleType, label: t.typeDotToDot },
+        ];
+
+  const backLabel = effectiveType === 'dot-to-dot' ? t.backColoring : t.backSolution;
+  const currentStats =
+    currentPuzzle.kind === 'crossword'
+      ? t.crosswordStats(
+          currentPuzzle.across.length + currentPuzzle.down.length,
+          currentPuzzle.intersections,
+        )
+      : currentPuzzle.kind === 'dot-to-dot'
+        ? t.dotStats(currentPuzzle.totalDots)
+        : currentPuzzle.difficultyLabel;
+
+  const fontClass = lang === 'fa' ? 'font-fa' : 'font-en';
+
+  return (
+    <div
+      dir={lang === 'fa' ? 'rtl' : 'ltr'}
+      className={`${fontClass} min-h-screen flex flex-col bg-[#F2F4F7] text-[#111827]`}
+    >
+      {/* Single Compact Top Bar */}
+      <header className="min-h-[60px] shrink-0 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 sticky top-0 z-20">
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="w-7 h-7 rounded-md bg-[#111827] flex items-center justify-center text-white shrink-0">
+            <BookOpen className="w-4 h-4" strokeWidth={2.2} />
+          </div>
+          <span className="text-[18px] font-extrabold tracking-[-0.025em] text-[#111827] whitespace-nowrap">
+            {t.brand}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+          <SegmentedControl<StudioMode>
+            ariaLabel="Studio Mode"
+            value={mode}
+            onChange={setMode}
+            compact
+            options={[
+              { value: 'single', label: t.modeSingle },
+              {
+                value: 'booklet',
+                label: t.modeBooklet,
+                count: bookletPuzzles.length,
+              },
+            ]}
+          />
+
+          <div className="h-5 w-px bg-[#E2E8F0] hidden sm:block" />
+
+          <SegmentedControl<AgeGroup>
+            ariaLabel="Age Group"
+            value={ageGroup}
+            onChange={handleAgeChange}
+            compact
+            options={[
+              { value: 'kids', label: t.ageKids },
+              { value: 'adults', label: t.ageAdults },
+            ]}
+          />
+
+          <SegmentedControl<Language>
+            ariaLabel="Language"
+            value={lang}
+            onChange={handleLanguageChange}
+            compact
+            options={[
+              { value: 'en', label: 'EN' },
+              { value: 'fa', label: 'فارسی' },
+            ]}
+          />
+        </div>
+      </header>
+
+      {/* Main Studio Body */}
+      {mode === 'single' ? (
+        <main className="flex-1 flex flex-col lg:flex-row min-h-0">
+          {/* Left Inspector Sidebar */}
+          <aside className="w-full lg:w-[328px] shrink-0 bg-white border-b lg:border-b-0 lg:border-e border-[#E2E8F0] p-5 flex flex-col gap-5 overflow-y-auto">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-[#374151]">{t.ageGroupLabel}</span>
+              <SegmentedControl<AgeGroup>
+                ariaLabel={t.ageGroupLabel}
+                value={ageGroup}
+                onChange={handleAgeChange}
+                fullWidth
+                options={[
+                  { value: 'kids', label: t.ageKids },
+                  { value: 'adults', label: t.ageAdults },
+                ]}
+              />
+            </div>
+
+            <div>
+              <SegmentedControl<PuzzleType>
+                ariaLabel="Puzzle Type"
+                value={effectiveType}
+                onChange={(next) => {
+                  setPuzzleType(next);
+                  setSide('front');
+                  setStageView('front');
+                }}
+                fullWidth
+                options={puzzleTypeOptions}
+              />
+              {ageGroup === 'kids' && (
+                <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5563]">
+                  {t.kidsCrosswordHint}
+                </p>
+              )}
+            </div>
+
+            <div className="h-px bg-[#E2E8F0]" />
+
+            {/* Type-Specific Controls */}
+            {effectiveType === 'crossword' && (
+              <div className="flex flex-col gap-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">{t.themeLabel}</span>
+                  <select
+                    value={themeId}
+                    onChange={(e) => setThemeId(e.target.value)}
+                    className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#1D4ED8]"
+                  >
+                    <option value="mixed">{t.mixedTheme}</option>
+                    {themes.map((th) => (
+                      <option key={th.id} value={th.id}>
+                        {lang === 'fa' ? th.nameFa : th.nameEn}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.gridSizeLabel}
+                  </span>
+                  <SegmentedControl<`${CrosswordGridSize}`>
+                    ariaLabel={t.gridSizeLabel}
+                    value={`${gridSize}`}
+                    onChange={(v) => setGridSize(Number(v) as CrosswordGridSize)}
+                    fullWidth
+                    options={[
+                      { value: '11', label: '11×11' },
+                      { value: '13', label: '13×13' },
+                      { value: '15', label: '15×15' },
+                    ]}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.clueSizeLabel}
+                  </span>
+                  <SegmentedControl<ClueScale>
+                    ariaLabel={t.clueSizeLabel}
+                    value={clueScale}
+                    onChange={setClueScale}
+                    fullWidth
+                    options={[
+                      { value: 'large', label: t.clueLarge },
+                      { value: 'xlarge', label: t.clueXLarge },
+                    ]}
+                  />
+                </div>
+              </div>
+            )}
+
+            {effectiveType === 'maze' && ageGroup === 'kids' && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.difficultyLabel}
+                  </span>
+                  <SegmentedControl<Difficulty>
+                    ariaLabel={t.difficultyLabel}
+                    value={kidsMazeDifficulty}
+                    onChange={setKidsMazeDifficulty}
+                    fullWidth
+                    options={[
+                      { value: 'easy', label: t.diffEasy },
+                      { value: 'medium', label: t.diffMedium },
+                      { value: 'hard', label: t.diffHard },
+                    ]}
+                  />
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.iconPairLabel}
+                  </span>
+                  <select
+                    value={iconPairId}
+                    onChange={(e) => setIconPairId(e.target.value as KidsMazeIconPairId)}
+                    className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#1D4ED8]"
+                  >
+                    {KIDS_ICON_PAIRS.map((pair) => {
+                      const [a, b] = getKidsPairLabels(pair, lang);
+                      return (
+                        <option key={pair} value={pair}>
+                          {a} → {b}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {effectiveType === 'maze' && ageGroup === 'adults' && (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.geometryLabel}
+                  </span>
+                  <SegmentedControl<MazeGeometry>
+                    ariaLabel={t.geometryLabel}
+                    value={mazeGeometry}
+                    onChange={setMazeGeometry}
+                    fullWidth
+                    options={[
+                      { value: 'rect', label: t.geoRect },
+                      { value: 'circle', label: t.geoCircle },
+                      { value: 'hex', label: t.geoHex },
+                    ]}
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">
+                    {t.difficultyLabel}
+                  </span>
+                  <SegmentedControl<AdultMazeDifficulty>
+                    ariaLabel={t.difficultyLabel}
+                    value={adultMazeDifficulty}
+                    onChange={setAdultMazeDifficulty}
+                    fullWidth
+                    options={[
+                      { value: 'medium', label: t.diffMedium },
+                      { value: 'hard', label: t.diffHard },
+                      { value: 'expert', label: t.diffExpert },
+                    ]}
+                  />
+                </div>
+              </div>
+            )}
+
+            {effectiveType === 'dot-to-dot' && (
+              <div className="flex flex-col gap-4">
+                <p className="text-[13px] font-medium text-[#475569] tabular-nums">
+                  {ageGroup === 'kids'
+                    ? t.dotPoolKidsNote(
+                        formatNumber(shapes.length, lang, usePersianDigits),
+                        formatNumber(shapeCategories.length, lang, usePersianDigits),
+                      )
+                    : t.dotPoolAdultsNote(
+                        formatNumber(shapes.length, lang, usePersianDigits),
+                        formatNumber(shapeCategories.length, lang, usePersianDigits),
+                      )}
+                </p>
+
+                {ageGroup === 'adults' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pool = filteredShapes.length > 0 ? filteredShapes : shapes;
+                      const others = pool.filter((s) => s.id !== shapeId);
+                      const pickPool = others.length > 0 ? others : pool;
+                      const picked = pickPool[Math.floor(Math.random() * pickPool.length)];
+                      setShapeId(picked.id);
+                      setSpoilerFree(true);
+                      setSide('front');
+                      setStageView('front');
+                      setSeed(randomSeed());
+                    }}
+                    className={`studio-transition h-10 rounded-lg border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                      spoilerFree
+                        ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1D4ED8]'
+                        : 'border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F172A]'
+                    }`}
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>{t.surpriseMysteryBtn}</span>
+                  </button>
+                )}
+
+                {shapeCategories.length > 1 && (
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-semibold text-[#374151]">
+                      {t.categoryFilterLabel}
+                    </span>
+                    <select
+                      value={shapeCategory}
+                      onChange={(e) => {
+                        const nextCat = e.target.value;
+                        setShapeCategory(nextCat);
+                        const nextList =
+                          nextCat === 'all'
+                            ? shapes
+                            : shapes.filter((s) => s.categoryEn === nextCat);
+                        if (nextList.length > 0 && !nextList.some((s) => s.id === shapeId)) {
+                          setShapeId(nextList[0].id);
+                        }
+                      }}
+                      className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[14px] text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                    >
+                      <option value="all">{t.allCategories}</option>
+                      {shapeCategories.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#374151]">{t.shapeLabel}</span>
+                  <select
+                    value={spoilerFree && ageGroup === 'adults' ? '__mystery__' : shapeId}
+                    onChange={(e) => {
+                      if (e.target.value === '__mystery__') return;
+                      setShapeId(e.target.value);
+                      setSpoilerFree(false);
+                      if (stageView === 'gallery') setStageView('front');
+                    }}
+                    className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[14px] text-[#0F172A] focus:outline-none focus:border-[#1D4ED8]"
+                  >
+                    {spoilerFree && ageGroup === 'adults' && (
+                      <option value="__mystery__">{t.hiddenPlateOption}</option>
+                    )}
+                    {filteredShapes.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {lang === 'fa' ? s.titleFa : s.titleEn}
+                        {ageGroup === 'kids'
+                          ? ` (${formatNumber(s.defaultDots, lang, usePersianDigits)} ${t.dotsWord})`
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {ageGroup === 'kids' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[13px] font-semibold text-[#374151]">
+                        {t.kidsDotLevelLabel}
+                      </span>
+                      <SegmentedControl<KidsDotLevel>
+                        ariaLabel={t.kidsDotLevelLabel}
+                        value={kidsDotLevel}
+                        onChange={setKidsDotLevel}
+                        fullWidth
+                        compact
+                        options={[
+                          { value: 'simple', label: t.kidsDotSimple },
+                          { value: 'normal', label: t.kidsDotNormal },
+                        ]}
+                      />
+                    </div>
+
+                    <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                      <span className="text-[13px] font-medium text-[#0F172A]">
+                        {t.showKidsGuideLabel}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={showKidsGuide}
+                        onChange={(e) => setShowKidsGuide(e.target.checked)}
+                        className="w-4 h-4 accent-[#1D4ED8] cursor-pointer"
+                      />
+                    </label>
+                  </>
+                )}
+
+                {ageGroup === 'adults' && (
+                  <>
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[13px] font-semibold text-[#374151]">
+                        {t.numberingStyleLabel}
+                      </span>
+                      <SegmentedControl<DotNumberingStyle>
+                        ariaLabel={t.numberingStyleLabel}
+                        value={numberingStyle}
+                        onChange={setNumberingStyle}
+                        fullWidth
+                        compact
+                        options={[
+                          { value: 'sequential', label: t.numSequential },
+                          { value: 'skip2', label: t.numSkip2 },
+                          { value: 'reverse', label: t.numReverse },
+                        ]}
+                      />
+                    </div>
+
+                    <p className="text-[13px] leading-relaxed text-[#475569]">
+                      {t.mysterySidebarNote}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Persian numerals option when FA active */}
+            {lang === 'fa' && (
+              <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
+                <span className="text-[14px] font-medium text-[#111827]">
+                  {t.persianDigitsLabel}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={usePersianDigits}
+                  onChange={(e) => setUsePersianDigits(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8] cursor-pointer"
+                />
+              </label>
+            )}
+
+            <div className="h-px bg-[#E2E8F0]" />
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleGenerateNew}
+                  className="studio-transition h-10 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#111827] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{t.generateNew}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddToBooklet}
+                  className="studio-transition h-10 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#111827] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  <span>{t.addToBooklet}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                disabled={isExporting}
+                onClick={() =>
+                  downloadPdf({
+                    mode: 'single',
+                    puzzle: currentPuzzle,
+                    filename: currentPuzzle.id,
+                  })
+                }
+                className="studio-transition h-11 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>{isExporting ? t.exporting : t.exportSinglePdf}</span>
+              </button>
+
+              {errorMsg && (
+                <p className="text-[13px] text-[#B91C1C] font-medium">{errorMsg}</p>
+              )}
+              {toast && (
+                <p className="text-[13px] text-[#15803D] font-semibold text-center">{toast}</p>
+              )}
+            </div>
+
+            <div className="mt-auto pt-3 border-t border-[#E2E8F0] text-[13px] text-[#4B5563] leading-relaxed">
+              <div className="font-semibold text-[#111827] tabular-nums">{currentStats}</div>
+              <div>{t.letterSizeNote}</div>
+              <div className="mt-1 text-[#6B7280]">
+                {t.dataBankNote(
+                  lang === 'fa' ? dataSummary.faThemes : dataSummary.enThemes,
+                  lang === 'fa' ? dataSummary.faWordCount : dataSummary.enWordCount,
+                  ageGroup === 'kids' ? dataSummary.kidsShapes : dataSummary.adultsShapes,
+                )}
+              </div>
+            </div>
+          </aside>
+
+          {/* Live US Letter Paper Stage */}
+          <section className="atelier-desk flex-1 flex flex-col p-4 lg:p-6 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              {effectiveType === 'dot-to-dot' ? (
+                <SegmentedControl<StageView>
+                  ariaLabel="Stage view"
+                  value={stageView}
+                  onChange={(next) => {
+                    setStageView(next);
+                    if (next === 'front' || next === 'back') setSide(next);
+                  }}
+                  options={[
+                    { value: 'front', label: t.frontPuzzle },
+                    { value: 'back', label: backLabel },
+                    { value: 'gallery', label: t.galleryTab(formatNumber(shapes.length, lang, usePersianDigits)) },
+                  ]}
+                />
+              ) : (
+                <SegmentedControl<PreviewSide>
+                  ariaLabel="Sheet side"
+                  value={side}
+                  onChange={setSide}
+                  options={[
+                    { value: 'front', label: t.frontPuzzle },
+                    { value: 'back', label: backLabel },
+                  ]}
+                />
+              )}
+              <span className="text-[13px] font-medium text-[#475569] tabular-nums">
+                {t.letterSizeNote}
+              </span>
+            </div>
+
+            {effectiveType === 'dot-to-dot' && stageView === 'gallery' ? (
+              <ShapeGallery
+                shapes={shapes}
+                selectedShapeId={shapeId}
+                selectedCategory={shapeCategory}
+                onCategoryChange={setShapeCategory}
+                onSelectShape={(id) => {
+                  setShapeId(id);
+                  setSpoilerFree(false);
+                  setSide('front');
+                  setStageView('front');
+                }}
+                lang={lang}
+                usePersianDigits={usePersianDigits}
+                allLabel={t.allCategories}
+                dotsWord={t.dotsWord}
+                heading={ageGroup === 'kids' ? t.galleryHeadingKids : t.galleryHeadingAdults}
+                subtitle={t.gallerySub(
+                  formatNumber(filteredShapes.length, lang, usePersianDigits),
+                  formatNumber(shapeCategories.length, lang, usePersianDigits),
+                )}
+              />
+            ) : (
+              <LetterPreview html={currentSheetHtml} altLabel="US Letter Puzzle Preview" />
+            )}
+          </section>
+        </main>
+      ) : (
+        /* Booklet Builder Workspace */
+        <main className="flex-1 flex flex-col lg:flex-row min-h-0">
+          {/* Left Booklet Config Panel */}
+          <aside className="w-full lg:w-[328px] shrink-0 bg-white border-b lg:border-b-0 lg:border-e border-[#E2E8F0] p-5 flex flex-col gap-5 overflow-y-auto">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-[#374151]">{t.ageGroupLabel}</span>
+              <SegmentedControl<AgeGroup>
+                ariaLabel={t.ageGroupLabel}
+                value={ageGroup}
+                onChange={handleAgeChange}
+                fullWidth
+                options={[
+                  { value: 'kids', label: t.ageKids },
+                  { value: 'adults', label: t.ageAdults },
+                ]}
+              />
+            </div>
+
+            <div className="h-px bg-[#E2E8F0]" />
+
+            {/* Random Mix */}
+            <div className="flex flex-col gap-3">
+              <h2 className="text-[15px] font-bold text-[#111827]">{t.bookletQuickRandom}</h2>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-[13px]">
+                  <span className="text-[#374151] font-medium">{t.totalPuzzlesLabel}</span>
+                  <span className="font-bold text-[#111827] tabular-nums">
+                    {formatNumber(randomTotal, lang, usePersianDigits)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={2}
+                  max={24}
+                  step={1}
+                  value={randomTotal}
+                  onChange={(e) => setRandomTotal(Number(e.target.value))}
+                  className="studio-slider w-full"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleBuildRandomBooklet}
+                className="studio-transition h-10 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#111827] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>{t.buildRandomBooklet}</span>
+              </button>
+            </div>
+
+            <div className="h-px bg-[#E2E8F0]" />
+
+            {/* Custom Mix */}
+            <div className="flex flex-col gap-3">
+              <h2 className="text-[15px] font-bold text-[#111827]">{t.bookletCustomMix}</h2>
+              <div className="flex flex-col gap-2.5">
+                {ageGroup === 'adults' && (
+                  <label className="flex items-center justify-between text-[14px]">
+                    <span className="text-[#374151]">{t.countCrosswords}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={15}
+                      value={customCrosswords}
+                      onChange={(e) => setCustomCrosswords(Math.max(0, Number(e.target.value)))}
+                      className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                    />
+                  </label>
+                )}
+                <label className="flex items-center justify-between text-[14px]">
+                  <span className="text-[#374151]">{t.countMazes}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={15}
+                    value={customMazes}
+                    onChange={(e) => setCustomMazes(Math.max(0, Number(e.target.value)))}
+                    className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                  />
+                </label>
+                <label className="flex items-center justify-between text-[14px]">
+                  <span className="text-[#374151]">{t.countDotToDots}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={15}
+                    value={customDots}
+                    onChange={(e) => setCustomDots(Math.max(0, Number(e.target.value)))}
+                    className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                  />
+                </label>
+              </div>
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[13px] font-medium text-[#374151]">
+                  {t.shuffleOrderLabel}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={shuffleOrder}
+                  onChange={(e) => setShuffleOrder(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleBuildCustomBooklet}
+                className="studio-transition h-10 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#111827] text-[13px] font-semibold cursor-pointer"
+              >
+                {t.buildCustomBooklet}
+              </button>
+            </div>
+
+            <div className="h-px bg-[#E2E8F0]" />
+
+            {/* Cover & Duplex Print Settings */}
+            <div className="flex flex-col gap-3">
+              <h2 className="text-[15px] font-bold text-[#111827]">{t.coverOptionsLabel}</h2>
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[14px] text-[#374151]">{t.includeCoverLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={includeCover}
+                  onChange={(e) => setIncludeCover(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
+
+              {includeCover && (
+                <>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[13px] font-medium text-[#374151]">
+                      {t.coverTitleLabel}
+                    </span>
+                    <input
+                      type="text"
+                      value={coverTitle}
+                      onChange={(e) => setCoverTitle(e.target.value)}
+                      className="h-9 rounded-md border border-[#CBD5E1] px-2.5 text-[14px]"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[13px] font-medium text-[#374151]">
+                      {t.coverSubtitleLabel}
+                    </span>
+                    <input
+                      type="text"
+                      value={coverSubtitle}
+                      onChange={(e) => setCoverSubtitle(e.target.value)}
+                      className="h-9 rounded-md border border-[#CBD5E1] px-2.5 text-[14px]"
+                    />
+                  </label>
+                </>
+              )}
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium text-[#374151]">{t.layoutModeLabel}</span>
+                <SegmentedControl<BookletLayoutMode>
+                  ariaLabel={t.layoutModeLabel}
+                  value={layoutMode}
+                  onChange={setLayoutMode}
+                  fullWidth
+                  compact
+                  options={[
+                    { value: 'duplex', label: t.layoutDuplex },
+                    { value: 'answers-at-end', label: t.layoutEnd },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div className="mt-auto pt-3 border-t border-[#E2E8F0] flex flex-col gap-2.5">
+              {bookletPuzzles.length > 0 && (
+                <p className="text-[13px] text-[#374151] font-medium tabular-nums">
+                  {t.bookletSummary(
+                    bookletPuzzles.length,
+                    bookletPageCount,
+                    Math.ceil(bookletPageCount / 2),
+                  )}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={bookletPuzzles.length === 0 || isExporting}
+                onClick={() =>
+                  downloadPdf({
+                    mode: 'booklet',
+                    puzzles: bookletPuzzles,
+                    booklet: bookletOptions,
+                    filename: `inkpress-booklet-${ageGroup}-${lang}`,
+                  })
+                }
+                className="studio-transition h-11 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>{isExporting ? t.exporting : t.exportBookletPdf}</span>
+              </button>
+              {errorMsg && (
+                <p className="text-[13px] text-[#B91C1C] font-medium">{errorMsg}</p>
+              )}
+            </div>
+          </aside>
+
+          {/* Center Preview + Right Queue */}
+          <div className="flex-1 flex flex-col xl:flex-row min-w-0 min-h-0">
+            <section className="atelier-desk flex-1 flex flex-col p-4 lg:p-6 min-w-0">
+              {bookletPuzzles.length > 0 && bookletSelection.kind === 'puzzle' && (
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  <SegmentedControl<PreviewSide>
+                    ariaLabel="Booklet sheet side"
+                    value={bookletSelection.side}
+                    onChange={(nextSide) =>
+                      setBookletSelection({ ...bookletSelection, side: nextSide })
+                    }
+                    options={[
+                      { value: 'front', label: t.frontPuzzle },
+                      {
+                        value: 'back',
+                        label:
+                          bookletPuzzles[bookletSelection.index]?.kind === 'dot-to-dot'
+                            ? t.backColoring
+                            : t.backSolution,
+                      },
+                    ]}
+                  />
+                  <span className="text-[13px] font-medium text-[#4B5563] tabular-nums">
+                    #{formatNumber(bookletSelection.index + 1, lang, usePersianDigits)} /{' '}
+                    {formatNumber(bookletPuzzles.length, lang, usePersianDigits)}
+                  </span>
+                </div>
+              )}
+
+              {bookletPuzzles.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="max-w-sm text-center">
+                    <h2 className="text-[20px] font-bold text-[#111827] mb-2">
+                      {t.emptyBookletTitle}
+                    </h2>
+                    <p className="text-[14px] text-[#4B5563] leading-relaxed mb-5">
+                      {t.emptyBookletBody}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleBuildRandomBooklet}
+                      className="studio-transition h-10 px-5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Shuffle className="w-4 h-4" />
+                      <span>{t.buildRandomBooklet}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <LetterPreview html={bookletPreviewHtml} altLabel="Booklet Page Preview" />
+              )}
+            </section>
+
+            {/* Booklet Sheet List */}
+            <aside className="w-full xl:w-[324px] shrink-0 bg-white border-t xl:border-t-0 xl:border-s border-[#E2E8F0] flex flex-col max-h-[380px] xl:max-h-none overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center justify-between">
+                <span className="text-[14px] font-bold text-[#111827] tabular-nums">
+                  {t.modeBooklet} ({formatNumber(bookletPuzzles.length, lang, usePersianDigits)})
+                </span>
+                {bookletPuzzles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBookletPuzzles([]);
+                      setBookletSelection({ kind: 'cover' });
+                    }}
+                    className="text-[13px] font-medium text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
+                  >
+                    {t.clearBooklet}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
+                {includeCover && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBookletSelection({ kind: 'cover' })}
+                      className={`w-full px-4 py-3 text-start studio-transition cursor-pointer ${
+                        bookletSelection.kind === 'cover' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <div className="text-[14px] font-semibold text-[#111827]">
+                        {t.coverPreview}
+                      </div>
+                      <div className="text-[13px] text-[#4B5563] truncate">{coverTitle}</div>
+                    </button>
+                    {layoutMode === 'duplex' && (
+                      <button
+                        type="button"
+                        onClick={() => setBookletSelection({ kind: 'inside-cover' })}
+                        className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                          bookletSelection.kind === 'inside-cover'
+                            ? 'bg-[#EFF6FF]'
+                            : 'hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="text-[13px] font-medium text-[#374151]">
+                          {t.insideCoverPreview}
+                        </div>
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {bookletPuzzles.map((p, idx) => {
+                  const info = getPuzzleDisplayTitle(p, lang);
+                  const active =
+                    bookletSelection.kind === 'puzzle' && bookletSelection.index === idx;
+                  return (
+                    <div
+                      key={`${p.id}-${idx}`}
+                      className={`px-4 py-2.5 flex items-center gap-2 studio-transition ${
+                        active ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBookletSelection({ kind: 'puzzle', index: idx, side: 'front' })
+                        }
+                        className="flex-1 min-w-0 text-start cursor-pointer"
+                      >
+                        <div className="text-[14px] font-semibold text-[#111827] truncate">
+                          <span className="text-[#1D4ED8] tabular-nums me-1.5">
+                            {formatNumber(idx + 1, lang, usePersianDigits)}.
+                          </span>
+                          {info.title}
+                        </div>
+                        <div className="text-[13px] text-[#4B5563] truncate">{info.subtitle}</div>
+                      </button>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <button
+                          type="button"
+                          title={t.moveUp}
+                          disabled={idx === 0}
+                          onClick={() => handleMoveItem(idx, -1)}
+                          className="p-1 text-[#4B5563] hover:text-[#111827] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title={t.moveDown}
+                          disabled={idx === bookletPuzzles.length - 1}
+                          onClick={() => handleMoveItem(idx, 1)}
+                          className="p-1 text-[#4B5563] hover:text-[#111827] disabled:opacity-30 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title={t.regenerateItem}
+                          onClick={() => handleRegenerateBookletItem(idx)}
+                          className="p-1 text-[#4B5563] hover:text-[#1D4ED8] cursor-pointer"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title={t.removeItem}
+                          onClick={() => handleRemoveItem(idx)}
+                          className="p-1 text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </aside>
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}

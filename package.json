@@ -1,0 +1,32 @@
+{
+  "name": "inkpress-puzzle-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "verify:engines": "tsx scripts/verify-engines.ts"
+  },
+  "dependencies": {
+    "@fontsource/plus-jakarta-sans": "^5.2.8",
+    "@fontsource/vazirmatn": "^5.2.8",
+    "@sparticuz/chromium": "^153.0.0",
+    "lucide-react": "^0.542.0",
+    "next": "^15.5.4",
+    "puppeteer-core": "^24.22.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "pdf-lib": "^1.17.1",
+    "tailwindcss": "^4.1.13",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2"
+  }
+}
