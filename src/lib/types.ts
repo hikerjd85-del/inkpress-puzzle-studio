@@ -174,6 +174,7 @@ export interface DotToDotPuzzle {
   targetDots: number;
   totalDots: number;
   viewBox: [number, number, number, number];
+  fitTransform?: { scale: number; tx: number; ty: number };
   dots: DotPoint[];
   dotPaths: string[];
   hintPaths: string[];

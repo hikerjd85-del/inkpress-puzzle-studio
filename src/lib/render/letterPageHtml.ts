@@ -347,14 +347,14 @@ function renderDotToDotSheet(
     </div>`;
   }
 
-  return `<div class="letter-sheet" dir="${dir}" style="width:8.5in;height:11in;padding:0.52in 0.52in 0.44in;box-sizing:border-box;background:#FFFFFF;color:#111827;font-family:${font};display:flex;flex-direction:column;overflow:hidden;">
-    <div style="text-align:center;padding-bottom:10pt;border-bottom:1.5pt solid #111827;margin-bottom:16pt;">
-      <h1 style="margin:0 0 4pt;font-size:20pt;font-weight:800;letter-spacing:${lang === 'fa' ? '0' : '-0.02em'};color:#111827;">${esc(heading)}</h1>
-      <div style="font-size:10.5pt;color:#475569;font-weight:500;">${esc(sub)}</div>
+  return `<div class="letter-sheet" dir="${dir}" style="width:8.5in;height:11in;padding:0.34in 0.36in 0.30in;box-sizing:border-box;background:#FFFFFF;color:#111827;font-family:${font};display:flex;flex-direction:column;overflow:hidden;">
+    <div style="text-align:center;padding-bottom:6pt;border-bottom:1.25pt solid #111827;margin-bottom:8pt;">
+      <h1 style="margin:0 0 2pt;font-size:17.5pt;font-weight:800;letter-spacing:${lang === 'fa' ? '0' : '-0.02em'};color:#111827;">${esc(heading)}</h1>
+      <div style="font-size:9.8pt;color:#475569;font-weight:500;">${esc(sub)}</div>
     </div>
 
-    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:4pt 0;">
-      <div style="width:7.2in;height:7.2in;max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center;">
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0;">
+      <div style="width:7.78in;height:9.25in;max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center;">
         ${svg}
       </div>
     </div>

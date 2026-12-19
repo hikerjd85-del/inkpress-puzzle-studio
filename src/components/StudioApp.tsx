@@ -124,7 +124,7 @@ export function StudioApp() {
   const [iconPairId, setIconPairId] = useState<KidsMazeIconPairId>('bunny-carrot');
 
   // Dot-to-dot controls
-  const [shapeId, setShapeId] = useState<string>('adults-owl');
+  const [shapeId, setShapeId] = useState<string>('adults-mystery-fox-forest');
   const [shapeCategory, setShapeCategory] = useState<string>('all');
   const [numberingStyle, setNumberingStyle] = useState<DotNumberingStyle>('sequential');
   const [spoilerFree, setSpoilerFree] = useState(false);

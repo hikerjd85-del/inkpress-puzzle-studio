@@ -88,6 +88,369 @@ function buildKidsShapes(): DotShapeDefinition[] {
     'C 670 225 625 130 500 130 Z';
 
   return [
+    // === 10 CARTOON HERO & STORYBOOK CHARACTERS ===
+    {
+      id: 'kids-paw-pup',
+      ageGroup: 'kids',
+      titleEn: 'Rescue Pup Hero (Paw Patrol Style)',
+      titleFa: 'سگ امدادگر (پاو پاترول)',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 16,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 300 325 C 295 190 400 135 500 135 C 600 135 705 190 700 325 L 765 340 L 745 385 C 835 415 865 565 805 660 C 765 715 715 685 700 635 C 690 735 615 815 500 815 C 385 815 310 735 300 635 C 285 685 235 715 195 660 C 135 565 165 415 255 385 L 235 340 Z',
+      ],
+      hintPaths: [
+        circlePath(410, 505, 28, 16),
+        circlePath(590, 505, 28, 16),
+        ellipsePath(500, 585, 42, 28, 16),
+      ],
+      coloringPaths: [
+        // Peaked rescue patrol cap + brim + badge
+        'M 255 385 Q 500 340 745 385',
+        'M 300 325 Q 500 285 700 325',
+        'M 500 190 L 545 208 L 535 268 L 500 292 L 465 268 L 455 208 Z',
+        circlePath(500, 248, 14, 12),
+        circlePath(482, 226, 7, 8),
+        circlePath(500, 218, 7, 8),
+        circlePath(518, 226, 7, 8),
+        // Floppy ear separation lines
+        'M 300 410 Q 325 535 300 635',
+        'M 700 410 Q 675 535 700 635',
+        // Big expressive cartoon eyes & smile
+        circlePath(410, 505, 38, 20),
+        circlePath(590, 505, 38, 20),
+        circlePath(410, 505, 18, 14),
+        circlePath(590, 505, 18, 14),
+        circlePath(401, 495, 7, 10),
+        circlePath(581, 495, 7, 10),
+        ellipsePath(500, 585, 46, 30, 18),
+        'M 500 615 L 500 660 M 415 655 Q 460 715 500 660 Q 540 715 585 655',
+        'M 470 688 C 470 740 530 740 530 688',
+        // Rescue collar & shield tag
+        'M 375 805 Q 500 845 625 805 L 615 848 Q 500 885 385 848 Z',
+        'M 472 848 L 528 848 L 522 900 L 500 918 L 478 900 Z',
+      ],
+    },
+    {
+      id: 'kids-bluey-pup',
+      ageGroup: 'kids',
+      titleEn: 'Blue Heeler Pup (Bluey Style)',
+      titleFa: 'توله‌سگ آبی (بلویی)',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 16,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 295 360 L 245 120 L 425 275 L 575 275 L 755 120 L 705 360 L 715 705 C 715 805 635 855 500 855 C 365 855 285 805 285 705 Z',
+      ],
+      hintPaths: [
+        ellipsePath(425, 495, 38, 52, 18),
+        ellipsePath(575, 495, 38, 52, 18),
+        ellipsePath(500, 585, 46, 30, 16),
+      ],
+      coloringPaths: [
+        // Tall inner ear triangles
+        'M 310 315 L 285 185 L 395 285 Z',
+        'M 690 315 L 715 185 L 605 285 Z',
+        // Classic playful forehead patches & brow
+        'M 295 360 Q 385 400 445 350 L 445 275',
+        'M 705 360 Q 615 400 555 350 L 555 275',
+        'M 455 340 L 545 340 L 545 415 L 455 415 Z',
+        // Eyebrows
+        'M 378 415 Q 425 385 468 415',
+        'M 532 415 Q 575 385 622 415',
+        // Tall oval cartoon eyes
+        ellipsePath(425, 495, 44, 58, 22),
+        ellipsePath(575, 495, 44, 58, 22),
+        ellipsePath(432, 505, 18, 24, 14),
+        ellipsePath(568, 505, 18, 24, 14),
+        // Rectangular playful snout outline + big smile
+        'M 285 570 C 285 540 715 540 715 570 C 715 735 635 765 500 765 C 365 765 285 735 285 570 Z',
+        ellipsePath(500, 588, 50, 32, 18),
+        'M 385 660 Q 500 750 615 660',
+        'M 412 678 Q 500 710 588 678',
+      ],
+    },
+    {
+      id: 'kids-spider-hero',
+      ageGroup: 'kids',
+      titleEn: 'Web Hero Mask (Spiderman Style)',
+      titleFa: 'ماسک اسپایدرمن',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 14,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 115 C 675 115 790 250 790 455 C 790 660 665 865 500 885 C 335 865 210 660 210 455 C 210 250 325 115 500 115 Z',
+      ],
+      hintPaths: [
+        'M 275 435 Q 375 405 465 510 Q 385 595 295 540 Z',
+        'M 725 435 Q 625 405 535 510 Q 615 595 705 540 Z',
+      ],
+      coloringPaths: [
+        // Bold expressive superhero eye lenses with outer frame
+        'M 262 422 Q 378 390 478 512 Q 388 614 282 552 Z',
+        'M 290 448 Q 372 422 452 510 Q 382 580 308 532 Z',
+        'M 738 422 Q 622 390 522 512 Q 612 614 718 552 Z',
+        'M 710 448 Q 628 422 548 510 Q 618 580 692 532 Z',
+        // Radiating web spokes from nose center (500, 520)
+        'M 500 520 L 500 115 M 500 520 L 500 885 M 500 520 L 210 455 M 500 520 L 790 455',
+        'M 500 520 L 295 210 M 500 520 L 705 210 M 500 520 L 280 715 M 500 520 L 720 715',
+        // Concentric curved web arcs
+        'M 340 245 Q 420 270 500 245 Q 580 270 660 245',
+        'M 255 340 Q 380 375 500 340 Q 620 375 745 340',
+        'M 290 665 Q 400 635 500 665 Q 600 635 710 665',
+        'M 365 775 Q 435 745 500 775 Q 565 745 635 775',
+      ],
+    },
+    {
+      id: 'kids-magic-mouse',
+      ageGroup: 'kids',
+      titleEn: 'Magic Cartoon Mouse (Disney Style)',
+      titleFa: 'موش کارتونی شاد (دیزنی)',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 16,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 335 335 C 335 165 110 135 110 295 C 110 435 235 455 295 435 C 245 520 250 675 335 765 C 405 835 595 835 665 765 C 750 675 755 520 705 435 C 765 455 890 435 890 295 C 890 135 665 165 665 335 C 605 290 395 290 335 335 Z',
+      ],
+      hintPaths: [
+        ellipsePath(435, 515, 26, 48, 16),
+        ellipsePath(565, 515, 26, 48, 16),
+        ellipsePath(500, 615, 38, 24, 16),
+      ],
+      coloringPaths: [
+        // Classic curved face mask outline
+        'M 500 415 C 435 355 345 420 355 545 C 305 565 295 665 365 730 C 420 785 580 785 635 730 C 705 665 695 565 645 545 C 655 420 565 355 500 415 Z',
+        // Eyes + cute nose + big happy grin
+        ellipsePath(440, 515, 28, 52, 20),
+        ellipsePath(560, 515, 28, 52, 20),
+        ellipsePath(445, 530, 13, 22, 14),
+        ellipsePath(555, 530, 13, 22, 14),
+        ellipsePath(500, 615, 42, 26, 18),
+        'M 378 655 Q 500 755 622 655',
+        'M 365 645 Q 382 655 385 675 M 635 645 Q 618 655 615 675',
+        // Cute bowtie/buttons accent beneath chin
+        'M 500 845 L 430 810 L 430 880 Z M 500 845 L 570 810 L 570 880 Z',
+        circlePath(500, 845, 18, 14),
+      ],
+    },
+    {
+      id: 'kids-disney-castle',
+      ageGroup: 'kids',
+      titleEn: 'Storybook Magic Castle',
+      titleFa: 'قلعه رویایی دیزنی',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 18,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 105 L 560 285 L 560 445 L 650 445 L 705 265 L 760 445 L 820 445 L 820 855 L 180 855 L 180 445 L 240 445 L 295 265 L 350 445 L 440 445 L 440 285 Z',
+      ],
+      hintPaths: [
+        'M 425 855 L 425 655 Q 500 565 575 655 L 575 855',
+        'M 500 105 L 500 55',
+      ],
+      coloringPaths: [
+        // Flags atop spires
+        'M 500 105 L 500 55 L 565 72 L 500 90',
+        'M 295 265 L 295 218 L 350 232 L 295 246',
+        'M 705 265 L 705 218 L 760 232 L 705 246',
+        // Battlements & balconies
+        'M 440 285 L 560 285 M 240 445 L 350 445 M 650 445 L 760 445',
+        'M 180 515 L 820 515',
+        // Grand archway gate + side windows
+        'M 422 855 L 422 650 Q 500 555 578 650 L 578 855',
+        'M 500 595 L 500 855 M 422 720 L 578 720',
+        'M 472 340 L 528 340 L 528 415 L 472 415 Z',
+        circlePath(295, 585, 28, 16),
+        circlePath(705, 585, 28, 16),
+        'M 265 695 L 325 695 L 325 780 L 265 780 Z',
+        'M 675 695 L 735 695 L 735 780 L 675 780 Z',
+        // Sparkling fairy stars
+        polyPath(starPoints(175, 195, 36, 15, 5)),
+        polyPath(starPoints(835, 175, 32, 13, 5)),
+        'M 110 855 L 890 855',
+      ],
+    },
+    {
+      id: 'kids-ice-princess',
+      ageGroup: 'kids',
+      titleEn: 'Snow Princess (Frozen Style)',
+      titleFa: 'پرنسس برفی',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 18,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 135 L 545 205 L 615 170 L 605 265 C 685 320 715 445 675 565 L 755 855 L 245 855 L 325 565 C 285 445 315 320 395 265 L 385 170 L 455 205 Z',
+      ],
+      hintPaths: [
+        circlePath(445, 405, 18, 14),
+        circlePath(555, 405, 18, 14),
+        'M 455 475 Q 500 515 545 475',
+      ],
+      coloringPaths: [
+        // Sparkling tiara & jewel
+        'M 395 265 Q 500 225 605 265',
+        polyPath([[500, 175], [520, 215], [500, 240], [480, 215]]),
+        // Expressive eyes, smile & wavy hair
+        circlePath(445, 405, 24, 16),
+        circlePath(555, 405, 24, 16),
+        circlePath(440, 398, 9, 10),
+        circlePath(550, 398, 9, 10),
+        'M 450 472 Q 500 518 550 472',
+        'M 335 395 C 405 330 455 315 500 315 C 545 315 595 330 665 395',
+        // Side braid flowing down shoulder
+        'M 365 555 Q 325 625 365 690 Q 395 745 355 795',
+        // Snowflake emblem on dress
+        'M 355 625 Q 500 585 645 625',
+        'M 500 665 L 500 815 M 440 740 L 560 740 M 458 698 L 542 782 M 542 698 L 458 782',
+        circlePath(195, 315, 22, 12),
+        circlePath(805, 295, 18, 12),
+      ],
+    },
+    {
+      id: 'kids-mermaid',
+      ageGroup: 'kids',
+      titleEn: 'Little Mermaid',
+      titleFa: 'پری دریایی کوچولو',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 18,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 120 C 615 120 675 215 645 320 C 685 375 665 470 595 510 C 615 605 585 695 555 755 L 705 805 L 595 880 L 500 810 L 405 880 L 295 805 L 445 755 C 415 695 385 605 405 510 C 335 470 315 375 355 320 C 325 215 385 120 500 120 Z',
+      ],
+      hintPaths: [
+        circlePath(445, 295, 18, 14),
+        circlePath(555, 295, 18, 14),
+        'M 460 355 Q 500 392 540 355',
+      ],
+      coloringPaths: [
+        // Smiling face, hair sweep & seashell top
+        circlePath(445, 295, 22, 16),
+        circlePath(555, 295, 22, 16),
+        circlePath(440, 288, 8, 10),
+        circlePath(550, 288, 8, 10),
+        'M 460 352 Q 500 395 540 352',
+        'M 365 255 Q 455 175 635 255',
+        circlePath(445, 485, 36, 16),
+        circlePath(555, 485, 36, 16),
+        'M 405 545 Q 500 575 595 545',
+        // Shimmering tail scales
+        'M 435 615 Q 468 645 500 615 Q 532 645 565 615',
+        'M 442 675 Q 471 705 500 675 Q 529 705 558 675',
+        'M 450 730 Q 475 758 500 730 Q 525 758 550 730',
+        // Floating ocean bubbles
+        circlePath(225, 345, 26, 16),
+        circlePath(185, 255, 16, 12),
+        circlePath(785, 395, 30, 16),
+        circlePath(825, 295, 18, 12),
+      ],
+    },
+    {
+      id: 'kids-lion-cub',
+      ageGroup: 'kids',
+      titleEn: 'Baby Lion Cub',
+      titleFa: 'شیر کوچولو',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 18,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 135 C 605 110 705 175 715 265 C 825 275 885 395 825 495 C 875 605 805 735 695 745 C 665 845 565 875 500 845 C 435 875 335 845 305 745 C 195 735 125 605 175 495 C 115 395 175 275 285 265 C 295 175 395 110 500 135 Z',
+      ],
+      hintPaths: [
+        circlePath(425, 465, 22, 16),
+        circlePath(575, 465, 22, 16),
+        ellipsePath(500, 555, 36, 24, 14),
+      ],
+      coloringPaths: [
+        // Round cub face inside fluffy mane
+        circlePath(500, 505, 195, 36),
+        circlePath(335, 325, 58, 20),
+        circlePath(665, 325, 58, 20),
+        circlePath(335, 325, 28, 14),
+        circlePath(665, 325, 28, 14),
+        // Expressive eyes, nose, whiskers
+        circlePath(425, 465, 28, 18),
+        circlePath(575, 465, 28, 18),
+        circlePath(417, 457, 9, 10),
+        circlePath(567, 457, 9, 10),
+        ellipsePath(500, 555, 40, 26, 16),
+        'M 500 581 L 500 622 M 435 618 Q 468 655 500 622 Q 532 655 565 618',
+        'M 345 555 L 255 538 M 345 582 L 258 595 M 655 555 L 745 538 M 655 582 L 742 595',
+      ],
+    },
+    {
+      id: 'kids-rescue-truck',
+      ageGroup: 'kids',
+      titleEn: 'Rescue Fire Truck',
+      titleFa: 'ماشین آتش‌نشانی',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 16,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 125 715 L 125 405 L 615 405 L 615 315 L 765 315 L 875 475 L 875 715 Z',
+      ],
+      hintPaths: [
+        circlePath(295, 715, 78, 22),
+        circlePath(705, 715, 78, 22),
+      ],
+      coloringPaths: [
+        // Big wheels
+        circlePath(295, 715, 84, 24),
+        circlePath(295, 715, 42, 18),
+        circlePath(705, 715, 84, 24),
+        circlePath(705, 715, 42, 18),
+        // Cab window & flashing siren light
+        'M 640 355 L 748 355 L 832 475 L 640 475 Z',
+        'M 645 315 L 645 270 Q 675 245 705 270 L 705 315',
+        // Roof ladder with rungs
+        'M 165 365 L 575 365 L 575 315 L 165 315 Z',
+        'M 225 315 L 225 365 M 295 315 L 295 365 M 365 315 L 365 365 M 435 315 L 435 365 M 505 315 L 505 365',
+        // Stripe & rescue badge
+        'M 125 565 L 875 565',
+        circlePath(425, 515, 36, 16),
+        'M 100 800 L 900 800',
+      ],
+    },
+    {
+      id: 'kids-super-cape',
+      ageGroup: 'kids',
+      titleEn: 'Little Superhero',
+      titleFa: 'ابرقهرمان کوچولو',
+      categoryEn: 'Cartoon Heroes',
+      categoryFa: 'شخصیت‌های کارتونی',
+      defaultDots: 18,
+      viewBox: [0, 0, 1000, 1000],
+      dotPaths: [
+        'M 500 135 C 625 135 675 245 655 365 L 815 475 L 775 845 L 225 845 L 185 475 L 345 365 C 325 245 375 135 500 135 Z',
+      ],
+      hintPaths: [
+        circlePath(435, 295, 20, 14),
+        circlePath(565, 295, 20, 14),
+        'M 455 365 Q 500 405 545 365',
+      ],
+      coloringPaths: [
+        // Hero eye mask
+        'M 355 265 Q 500 245 645 265 L 635 335 Q 565 315 500 335 Q 435 315 365 335 Z',
+        circlePath(435, 295, 22, 16),
+        circlePath(565, 295, 22, 16),
+        'M 450 365 Q 500 408 550 365',
+        // Cape collar & flowing shoulders
+        'M 355 435 Q 500 475 645 435',
+        'M 345 435 L 305 845 M 655 435 L 695 845',
+        // Big star emblem on chest
+        polyPath(starPoints(500, 625, 115, 50, 5)),
+        circlePath(500, 625, 42, 16),
+      ],
+    },
     {
       id: 'kids-bear',
       ageGroup: 'kids',
@@ -816,6 +1179,297 @@ function buildAdultsShapes(): DotShapeDefinition[] {
     'M 500 845 L 405 790 L 345 695 L 250 615 L 220 500 L 295 395 L 250 185 L 390 275 L 500 260 L 610 275 L 750 185 L 705 395 L 780 500 L 750 615 L 655 695 L 595 790 Z';
 
   return [
+    // === 8 FULL-PAGE COMPLEX PORTRAIT MYSTERY SCENES (840 x 1000) ===
+    {
+      id: 'adults-mystery-fox-forest',
+      ageGroup: 'adults',
+      titleEn: 'Woodland Fox & Pines',
+      titleFa: 'روباه در جنگل کاج',
+      categoryEn: 'Wildlife',
+      categoryFa: 'حیات‌وحش',
+      defaultDots: 250,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        // Outer portrait frame arch + pine hillside horizon
+        'M 40 955 L 40 120 Q 420 25 800 120 L 800 955 Z',
+        // Faceted woodland fox center silhouette
+        'M 420 825 L 305 700 L 210 565 L 255 445 L 210 265 L 345 365 L 420 350 L 495 365 L 630 265 L 585 445 L 630 565 L 535 700 Z',
+      ],
+      hintPaths: [
+        circlePath(420, 185, 48, 22),
+      ],
+      coloringPaths: [
+        // Tall layered pine trees flanking left & right
+        'M 40 820 L 145 520 L 250 820 M 80 650 L 145 450 L 210 650 M 95 510 L 145 360 L 195 510',
+        'M 590 820 L 695 520 L 800 820 M 630 650 L 695 450 L 760 650 M 645 510 L 695 360 L 745 510',
+        // Fox inner geometric facets
+        'M 420 350 L 420 825',
+        'M 210 265 L 325 495 L 420 350 L 515 495 L 630 265',
+        'M 255 445 L 325 495 L 210 565 L 355 625 L 420 495 L 485 625 L 630 565 L 515 495 L 585 445',
+        'M 355 625 L 420 715 L 485 625 M 305 700 L 420 715 L 535 700',
+        'M 375 745 L 420 825 L 465 745 Z',
+        // Moon + celestial starlight rays across upper sky
+        circlePath(420, 185, 58, 28),
+        'M 420 120 L 420 55 M 295 160 L 135 125 M 545 160 L 705 125 M 325 235 L 115 280 M 515 235 L 725 280',
+        // Rolling meadow hills & river lines at bottom
+        'M 40 865 Q 230 815 420 865 Q 610 915 800 865',
+        'M 40 915 Q 240 875 420 915 Q 600 955 800 915',
+      ],
+    },
+    {
+      id: 'adults-mystery-owl-night',
+      ageGroup: 'adults',
+      titleEn: 'Starlight Owl & Arch',
+      titleFa: 'جغد زیر آسمان پرستاره',
+      categoryEn: 'Wildlife',
+      categoryFa: 'حیات‌وحش',
+      defaultDots: 255,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 40 960 L 40 420 C 40 165 215 35 420 35 C 625 35 800 165 800 420 L 800 960 Z',
+        'M 420 265 C 485 265 540 295 570 335 L 625 275 L 605 395 C 655 460 665 575 630 685 C 595 775 540 835 420 845 C 300 835 245 775 210 685 C 175 575 185 460 235 395 L 215 275 L 270 335 C 300 295 355 265 420 265 Z',
+      ],
+      hintPaths: [
+        circlePath(345, 430, 56, 22),
+        circlePath(495, 430, 56, 22),
+      ],
+      coloringPaths: [
+        // Double inner Gothic arch frame
+        'M 88 920 L 88 425 C 88 205 240 85 420 85 C 600 85 752 205 752 425 L 752 920',
+        // Branch perch stretching wall to wall
+        'M 40 855 Q 240 825 420 855 Q 600 885 800 845',
+        // Detailed owl face, wings, chest plumage
+        circlePath(345, 430, 62, 24),
+        circlePath(495, 430, 62, 24),
+        circlePath(345, 430, 28, 16),
+        circlePath(495, 430, 28, 16),
+        'M 398 465 L 442 465 L 420 525 Z',
+        'M 255 545 C 290 645 275 745 245 810',
+        'M 585 545 C 550 645 565 745 595 810',
+        'M 330 575 Q 375 615 420 575 Q 465 615 510 575',
+        'M 315 645 Q 368 685 420 645 Q 472 685 525 645',
+        'M 325 715 Q 372 755 420 715 Q 468 755 515 715',
+        // Hanging stars & crescent sky fills
+        polyPath(starPoints(190, 225, 42, 16, 8)),
+        polyPath(starPoints(650, 225, 42, 16, 8)),
+        polyPath(starPoints(420, 165, 36, 14, 6)),
+        'M 135 560 Q 175 515 215 560 M 625 560 Q 665 515 705 560',
+        'M 115 710 Q 165 660 205 715 M 635 715 Q 675 660 725 710',
+      ],
+    },
+    {
+      id: 'adults-mystery-galleon-sea',
+      ageGroup: 'adults',
+      titleEn: 'Galleon in Stormy Seas',
+      titleFa: 'کشتی در امواج طوفانی',
+      categoryEn: 'Voyages & Icons',
+      categoryFa: 'سفر و اشیا',
+      defaultDots: 260,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 38 40 L 802 40 L 802 960 L 38 960 Z',
+        'M 420 115 L 555 245 C 515 270 515 320 560 345 L 620 345 C 580 410 585 470 625 515 L 760 605 L 665 685 L 635 775 L 205 775 L 145 640 L 280 640 L 280 570 L 210 570 C 250 510 250 445 210 390 L 295 390 C 335 330 335 265 295 235 Z',
+      ],
+      hintPaths: [
+        'M 420 115 L 420 650',
+      ],
+      coloringPaths: [
+        'M 420 115 L 420 650 M 290 235 L 290 640 M 550 245 L 550 640',
+        // Sweeping sail billowing curves
+        'M 300 260 Q 420 300 545 260',
+        'M 255 390 Q 420 435 590 390',
+        'M 225 515 Q 420 560 620 515',
+        // Hull planks & portholes
+        'M 165 680 L 665 680 M 185 725 L 645 725',
+        circlePath(275, 702, 13, 10),
+        circlePath(365, 702, 13, 10),
+        circlePath(455, 702, 13, 10),
+        circlePath(545, 702, 13, 10),
+        // Radiant sun & cloud bands filling sky
+        circlePath(665, 165, 58, 24),
+        'M 38 195 Q 150 135 265 195',
+        'M 645 260 Q 725 225 802 265',
+        // Dramatic sweeping storm waves filling lower canvas
+        'M 38 815 Q 165 760 295 815 Q 420 870 545 815 Q 675 760 802 815',
+        'M 38 880 Q 175 830 315 880 Q 455 930 595 880 Q 700 840 802 880',
+        'M 38 935 Q 230 895 420 935 Q 610 975 802 935',
+      ],
+    },
+    {
+      id: 'adults-mystery-persian-iwan',
+      ageGroup: 'adults',
+      titleEn: 'Persian Courtyard Arch',
+      titleFa: 'ایوان و حوض ایرانی',
+      categoryEn: 'Persian Heritage',
+      categoryFa: 'نقش‌مایه ایرانی',
+      defaultDots: 265,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 40 40 L 800 40 L 800 960 L 40 960 Z',
+        'M 135 725 L 135 375 C 135 215 275 110 420 80 C 565 110 705 215 705 375 L 705 725 Z',
+      ],
+      hintPaths: [
+        'M 40 725 L 800 725',
+      ],
+      coloringPaths: [
+        // Double pointed Persian iwan framing
+        'M 185 725 L 185 385 C 185 255 300 165 420 135 C 540 165 655 255 655 385 L 655 725',
+        // Hanging traditional lantern inside arch
+        'M 420 135 L 420 290 M 385 340 L 420 290 L 455 340 L 440 425 L 400 425 Z',
+        // Inner courtyard doorway & upper window grille
+        'M 325 725 L 325 535 Q 420 445 515 535 L 515 725',
+        'M 420 490 L 420 725 M 325 605 L 515 605',
+        // Twin flanking cypress trees
+        'M 85 725 C 58 615 70 495 85 435 C 100 495 112 615 85 725',
+        'M 755 725 C 728 615 740 495 755 435 C 770 495 782 615 755 725',
+        // Corner spandrel rosettes
+        circlePath(135, 130, 48, 20),
+        circlePath(705, 130, 48, 20),
+        circlePath(135, 130, 20, 12),
+        circlePath(705, 130, 20, 12),
+        // Reflecting courtyard pool & tile steps
+        'M 40 725 L 800 725',
+        'M 215 770 L 625 770 L 705 920 L 135 920 Z',
+        'M 255 795 L 585 795 L 645 895 L 195 895 Z',
+        'M 340 845 Q 420 820 500 845 Q 420 870 340 845',
+      ],
+    },
+    {
+      id: 'adults-mystery-peacock-garden',
+      ageGroup: 'adults',
+      titleEn: 'Peacock in Botanical Frame',
+      titleFa: 'طاووس در باغ گل',
+      categoryEn: 'Wildlife',
+      categoryFa: 'حیات‌وحش',
+      defaultDots: 265,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 40 40 L 800 40 L 800 960 L 40 960 Z',
+        arcPath(420, 520, 345, 185, 355, 32),
+      ],
+      hintPaths: [
+        ellipsePath(420, 575, 58, 120, 22),
+      ],
+      coloringPaths: [
+        ellipsePath(420, 575, 62, 125, 24),
+        circlePath(420, 420, 40, 18),
+        'M 408 432 L 432 432 L 420 458 Z',
+        'M 420 380 L 398 330 M 420 380 L 420 320 M 420 380 L 442 330',
+        // Sweeping fan feathers filling the upper arch
+        ...Array.from({ length: 11 }, (_, i) => {
+          const deg = 195 + i * 15;
+          const [x1, y1] = polar(420, 520, 125, deg);
+          const [x2, y2] = polar(420, 520, 330, deg);
+          const [ex, ey] = polar(420, 520, 285, deg);
+          return `M ${f(x1)} ${f(y1)} L ${f(x2)} ${f(y2)} ${circlePath(ex, ey, 22, 12)}`;
+        }),
+        // Botanical ground garden vines & blossoms filling lower frame
+        'M 40 765 Q 230 705 420 765 Q 610 825 800 765',
+        'M 130 960 Q 175 835 280 805 M 710 960 Q 665 835 560 805',
+        circlePath(165, 865, 38, 16),
+        circlePath(675, 865, 38, 16),
+        circlePath(420, 885, 34, 16),
+        polyPath(starPoints(115, 115, 38, 15, 6)),
+        polyPath(starPoints(725, 115, 38, 15, 6)),
+      ],
+    },
+    {
+      id: 'adults-mystery-lighthouse-storm',
+      ageGroup: 'adults',
+      titleEn: 'Beacon & Ocean Cliffs',
+      titleFa: 'فانوس دریایی و صخره‌ها',
+      categoryEn: 'Architecture',
+      categoryFa: 'معماری',
+      defaultDots: 255,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 40 40 L 800 40 L 800 960 L 40 960 Z',
+        'M 420 120 L 468 180 L 478 215 L 505 215 L 505 255 L 480 255 L 486 335 L 515 335 L 515 370 L 490 370 L 540 725 L 690 725 L 745 815 L 95 815 L 150 725 L 300 725 L 350 370 L 325 370 L 325 335 L 354 335 L 360 255 L 335 255 L 335 215 L 362 215 L 372 180 Z',
+      ],
+      hintPaths: [
+        'M 360 255 L 480 255',
+      ],
+      coloringPaths: [
+        // Sweeping lighthouse light beams slicing edge-to-edge
+        'M 355 290 L 40 165 M 355 315 L 40 315 M 485 290 L 800 165 M 485 315 L 800 315',
+        // Stripes & windows
+        'M 335 455 L 505 455 M 325 545 L 515 545 M 312 635 L 528 635',
+        'M 395 655 L 445 655 L 445 725 L 395 725 Z',
+        // Cliffside boulders & crashing waves
+        'M 40 815 Q 230 765 420 815 Q 610 865 800 815',
+        'M 40 885 Q 210 835 385 885 Q 560 935 800 880',
+        'M 40 940 Q 245 900 440 940 Q 625 975 800 935',
+        // Birds & sky clouds
+        'M 135 465 Q 165 435 195 465 Q 225 435 255 465',
+        'M 585 415 Q 615 385 645 415 Q 675 385 705 415',
+        circlePath(680, 115, 42, 18),
+      ],
+    },
+    {
+      id: 'adults-mystery-lion-mosaic',
+      ageGroup: 'adults',
+      titleEn: 'Geometric Lion King',
+      titleFa: 'شیر موزاییکی',
+      categoryEn: 'Geometric & Mandala',
+      categoryFa: 'هندسی و ماندالا',
+      defaultDots: 265,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        // Monumental mane outer crown spanning full page width & height
+        'M 420 55 L 595 145 L 745 275 L 795 465 L 735 675 L 615 835 L 420 945 L 225 835 L 105 675 L 45 465 L 95 275 L 245 145 Z',
+      ],
+      hintPaths: [
+        'M 305 435 L 380 455 L 340 480 Z M 535 435 L 460 455 L 500 480 Z',
+      ],
+      coloringPaths: [
+        // Crisp center symmetry & geometric mane crystal facets
+        'M 420 55 L 420 945',
+        'M 245 145 L 420 265 L 595 145',
+        'M 95 275 L 265 345 L 420 265 L 575 345 L 745 275',
+        'M 45 465 L 235 485 L 265 345 M 795 465 L 605 485 L 575 345',
+        'M 105 675 L 255 620 L 235 485 M 735 675 L 585 620 L 605 485',
+        'M 225 835 L 335 720 L 255 620 M 615 835 L 505 720 L 585 620',
+        'M 335 720 L 420 825 L 505 720',
+        'M 265 345 L 340 435 L 420 355 L 500 435 L 575 345',
+        'M 340 435 L 385 575 L 420 465 L 455 575 L 500 435',
+        'M 385 575 L 455 575 L 420 635 Z',
+        'M 385 575 L 255 620 L 335 720 L 420 635 L 505 720 L 585 620 L 455 575',
+        'M 235 485 L 340 480 L 385 575 M 605 485 L 500 480 L 455 575',
+      ],
+    },
+    {
+      id: 'adults-mystery-violin-symphony',
+      ageGroup: 'adults',
+      titleEn: 'Violin & Celestial Ribbon',
+      titleFa: 'ویولن و سمفونی',
+      categoryEn: 'Music & Crafts',
+      categoryFa: 'موسیقی و هنر',
+      defaultDots: 255,
+      viewBox: [0, 0, 840, 1000],
+      dotPaths: [
+        'M 40 40 L 800 40 L 800 960 L 40 960 Z',
+        'M 420 115 C 455 115 465 155 448 185 L 455 345 C 540 350 580 410 555 475 C 520 535 505 555 535 585 C 605 615 625 730 560 805 C 510 860 465 875 420 875 C 375 875 330 860 280 805 C 215 730 235 615 305 585 C 335 555 320 535 285 475 C 260 410 300 350 385 345 L 392 185 C 375 155 385 115 420 115 Z',
+      ],
+      hintPaths: [
+        'M 400 290 L 440 290 L 450 560 L 390 560 Z',
+      ],
+      coloringPaths: [
+        // Bow crossing diagonally edge-to-edge
+        'M 110 825 L 730 205',
+        // Sweeping musical staff ribbon wrapping behind violin
+        'M 40 265 Q 230 185 420 265 Q 610 345 800 265',
+        'M 40 735 Q 230 655 420 735 Q 610 815 800 735',
+        // Violin interior strings, f-holes, tailpiece
+        'M 398 240 L 442 240 L 448 570 L 392 570 Z',
+        'M 385 735 L 455 735 L 438 860 L 402 860 Z',
+        'M 406 190 L 406 815 M 416 190 L 416 815 M 425 190 L 425 815 M 434 190 L 434 815',
+        'M 335 560 C 310 595 335 660 315 695 M 505 560 C 530 595 505 660 525 695',
+        // Art Deco corner diamond accents
+        'M 40 120 L 120 40 M 720 40 L 800 120 M 40 880 L 120 960 M 720 960 L 800 880',
+        circlePath(165, 165, 32, 16),
+        circlePath(675, 835, 32, 16),
+      ],
+    },
     {
       id: 'adults-owl',
       ageGroup: 'adults',

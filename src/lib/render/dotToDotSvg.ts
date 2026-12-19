@@ -33,18 +33,26 @@ export function renderDotToDotSvg(
   );
 
   if (coloring) {
-    // Back page: crisp clean line-art coloring page!
-    const mainStroke = isKids ? 8.5 : 4.2;
-    const detailStroke = isKids ? 5.2 : 2.6;
+    // Back page: crisp clean line-art coloring page matching Front transform 1:1!
+    const sc = puzzle.fitTransform?.scale ?? 1;
+    const mainStroke = isKids ? 8.5 : Math.max(2.6, 3.6 / sc);
+    const detailStroke = isKids ? 5.2 : Math.max(1.7, 2.3 / sc);
+    if (puzzle.fitTransform) {
+      const { scale, tx, ty } = puzzle.fitTransform;
+      parts.push(`<g transform="translate(${f(tx)},${f(ty)}) scale(${Number(scale.toFixed(4))})">`);
+    }
     for (const d of puzzle.dotPaths) {
       parts.push(
-        `<path d="${d}" fill="none" stroke="#111827" stroke-width="${mainStroke}" />`,
+        `<path d="${d}" fill="none" stroke="#111827" stroke-width="${f(mainStroke)}" />`,
       );
     }
     for (const d of puzzle.coloringPaths) {
       parts.push(
-        `<path d="${d}" fill="none" stroke="#111827" stroke-width="${detailStroke}" />`,
+        `<path d="${d}" fill="none" stroke="#111827" stroke-width="${f(detailStroke)}" />`,
       );
+    }
+    if (puzzle.fitTransform) {
+      parts.push('</g>');
     }
     parts.push('</svg>');
     return parts.join('');
@@ -95,9 +103,10 @@ export function renderDotToDotSvg(
     );
   }
 
+  const isUltra = !isKids && puzzle.totalDots > 180;
   const isDense = !isKids && puzzle.totalDots > 140;
-  const dotRadius = isKids ? 12.5 : isDense ? 3.2 : 4.2;
-  const fontSize = isKids ? 44 : isDense ? 14.5 : 18.5;
+  const dotRadius = isKids ? 12.5 : isUltra ? 2.5 : isDense ? 3.2 : 4.2;
+  const fontSize = isKids ? 44 : isUltra ? 12.0 : isDense ? 14.5 : 18.5;
   const hasMultiplePaths = new Set(puzzle.dots.map((d) => d.pathIndex)).size > 1;
 
   for (const pt of puzzle.dots) {
@@ -117,9 +126,9 @@ export function renderDotToDotSvg(
           `<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${dotRadius}" fill="#1D4ED8" />`,
         );
       } else {
-        const ringR = hasMultiplePaths ? 8.8 : 9.2;
+        const ringR = isUltra ? 7.2 : hasMultiplePaths ? 8.8 : 9.2;
         parts.push(
-          `<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${ringR}" fill="none" stroke="#1D4ED8" stroke-width="2" />`,
+          `<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${ringR}" fill="none" stroke="#1D4ED8" stroke-width="${isUltra ? 1.8 : 2}" />`,
         );
         parts.push(
           `<circle cx="${f(pt.x)}" cy="${f(pt.y)}" r="${dotRadius}" fill="#1D4ED8" />`,
@@ -127,7 +136,7 @@ export function renderDotToDotSvg(
       }
     } else if (!isKids && pt.isSegmentEnd && hasMultiplePaths) {
       // Subtle small square stop marker indicating lift-pencil jump to the next blue ring
-      const sz = 6.2;
+      const sz = isUltra ? 5.0 : 6.2;
       parts.push(
         `<rect x="${f(pt.x - sz / 2)}" y="${f(pt.y - sz / 2)}" width="${sz}" height="${sz}" fill="#111827" rx="1" />`,
       );
@@ -139,7 +148,7 @@ export function renderDotToDotSvg(
   }
 
   // Labels with crisp white halo so numbers stay razor-sharp even near subtle hint strokes
-  const haloWidth = isKids ? 7 : isDense ? 3.8 : 4.5;
+  const haloWidth = isKids ? 7 : isUltra ? 3.2 : isDense ? 3.8 : 4.5;
   for (const pt of puzzle.dots) {
     const renderedNum = pt.displayNumber ?? pt.index;
     const label = escapeXml(formatNumber(renderedNum, puzzle.lang, puzzle.usePersianDigits));

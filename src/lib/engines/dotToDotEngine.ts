@@ -70,11 +70,12 @@ function placeLabelsWithoutOverlap(
   totalCount: number,
 ): DotPoint[] {
   const [, , vw, vh] = viewBox;
+  const isUltra = !isKids && totalCount > 180;
   const isDense = !isKids && totalCount > 140;
-  const fontSize = isKids ? 44 : isDense ? 14.2 : 18.5;
-  const baseOffset = isKids ? 44 : isDense ? 18 : 19;
-  const dotRadius = isKids ? 15 : isDense ? 3.4 : 4.8;
-  const pad = isKids ? 38 : isDense ? 20 : 24;
+  const fontSize = isKids ? 44 : isUltra ? 12.2 : isDense ? 14.2 : 18.5;
+  const baseOffset = isKids ? 44 : isUltra ? 15.5 : isDense ? 18 : 19;
+  const dotRadius = isKids ? 15 : isUltra ? 2.6 : isDense ? 3.4 : 4.8;
+  const pad = isKids ? 38 : isUltra ? 16 : isDense ? 20 : 24;
 
   const placedBoxes: Array<{ cx: number; cy: number; hw: number; hh: number }> = [];
 
@@ -92,9 +93,11 @@ function placeLabelsWithoutOverlap(
     (-5 * Math.PI) / 6,
     Math.PI,
   ];
-  const radii = isDense
+  const radii = isUltra
     ? [baseOffset, baseOffset * 1.55, baseOffset * 2.15, baseOffset * 2.8]
-    : [baseOffset, baseOffset * 1.38, baseOffset * 1.8];
+    : isDense
+      ? [baseOffset, baseOffset * 1.55, baseOffset * 2.15, baseOffset * 2.8]
+      : [baseOffset, baseOffset * 1.38, baseOffset * 1.8];
 
   return rawDots.map((dot, idx) => {
     const { w, h } = estimateLabelSize(dot.displayNumber, fontSize);
@@ -225,9 +228,12 @@ export function generateDotToDot(opts: DotToDotOptions): DotToDotPuzzle {
 
   // Build subpaths:
   // - Kids: single clean outer contour so tracing is friendly and unmistakable
-  // - Adults: Mystery Reveal Constellation combining outer dotPaths + longest interior coloringPaths,
-  //           shuffled deterministically so consecutive numbers weave inside & out!
+  // - Adults: Full-Page Portrait Mystery Constellation combining outer dotPaths + up to 16 substantial
+  //           interior contours, uniformly scaled into 94% of an 840x1000 portrait Letter canvas!
   let subpaths: SampledSubpath[] = [];
+  let outputViewBox: [number, number, number, number] = shape.viewBox;
+  let fitTransform: { scale: number; tx: number; ty: number } | undefined;
+
   if (isKids) {
     for (const d of shape.dotPaths) {
       subpaths.push(...parseSvgPathToSubpaths(d));
@@ -240,14 +246,52 @@ export function generateDotToDot(opts: DotToDotOptions): DotToDotPuzzle {
     const interiorSubs: SampledSubpath[] = [];
     for (const d of shape.coloringPaths) {
       for (const s of parseSvgPathToSubpaths(d)) {
-        if (s.totalLength >= 85) {
+        if (s.totalLength >= 55) {
           interiorSubs.push(s);
         }
       }
     }
     interiorSubs.sort((a, b) => b.totalLength - a.totalLength);
-    const pickedInterior = interiorSubs.slice(0, 7);
-    subpaths = seededShuffle([...outerSubs, ...pickedInterior], rng);
+    const pickedInterior = interiorSubs.slice(0, 16);
+    const combined = [...outerSubs, ...pickedInterior];
+
+    // Compute tight bounding box across ALL artwork contours (dotPaths + coloringPaths)
+    // so Front dot cloud & Back coloring sheet share the exact same full-page transform!
+    const allBoundsPts = [
+      ...outerSubs.flatMap((s) => s.points),
+      ...shape.coloringPaths.flatMap((d) => parseSvgPathToSubpaths(d).flatMap((s) => s.points)),
+    ];
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const p of allBoundsPts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+
+    outputViewBox = [0, 0, 840, 1000];
+    const targetW = 792; // 94% of 840 ([24..816])
+    const targetH = 952; // 95% of 1000 ([24..976])
+    const spanW = Math.max(1, maxX - minX);
+    const spanH = Math.max(1, maxY - minY);
+    const scale = Math.min(targetW / spanW, targetH / spanH);
+    const tx = 420 - ((minX + maxX) / 2) * scale;
+    const ty = 500 - ((minY + maxY) / 2) * scale;
+    fitTransform = { scale, tx, ty };
+
+    // Transform combined subpaths into portrait [0..840, 0..1000] space
+    const transformed: SampledSubpath[] = combined.map((sub) => ({
+      closed: sub.closed,
+      totalLength: sub.totalLength * scale,
+      points: sub.points.map((p) => ({
+        x: p.x * scale + tx,
+        y: p.y * scale + ty,
+      })),
+    }));
+    subpaths = seededShuffle(transformed, rng);
   }
 
   const totalLen = subpaths.reduce((sum, s) => sum + s.totalLength, 0) || 1;
@@ -260,15 +304,15 @@ export function generateDotToDot(opts: DotToDotOptions): DotToDotPuzzle {
         ? Math.min(13, Math.max(8, Math.round(shape.defaultDots * 0.68)))
         : Math.min(22, shape.defaultDots);
   } else {
-    // Optimal automatic Mystery Constellation density (~170-205 dots total)
-    targetDots = Math.min(205, Math.max(170, Math.round(totalLen / 31)));
+    // Rich full-page portrait Mystery Constellation (~220-295 dots)
+    targetDots = Math.min(295, Math.max(220, Math.round(totalLen / 28)));
   }
 
-  // Allocate dots proportionally across subpaths, capped so tiny arcs never crowd dots
+  // Allocate dots proportionally across subpaths, capped so tiny segments never crowd dots
   const rawAlloc = subpaths.map((s) => {
     const proportional = Math.round((targetDots * s.totalLength) / totalLen);
     if (isKids) return Math.max(5, proportional);
-    const cap = Math.max(4, Math.floor(s.totalLength / 24));
+    const cap = Math.max(4, Math.floor(s.totalLength / 20));
     return Math.min(cap, Math.max(4, proportional));
   });
 
@@ -342,7 +386,7 @@ export function generateDotToDot(opts: DotToDotOptions): DotToDotPuzzle {
           : d.index;
   }
 
-  const placedDots = placeLabelsWithoutOverlap(rawDots, isKids, shape.viewBox, totalCount);
+  const placedDots = placeLabelsWithoutOverlap(rawDots, isKids, outputViewBox, totalCount);
 
   return {
     kind: 'dot-to-dot',
@@ -362,7 +406,8 @@ export function generateDotToDot(opts: DotToDotOptions): DotToDotPuzzle {
     showKidsGuide: isKids ? resolvedShowGuide : false,
     targetDots,
     totalDots: placedDots.length,
-    viewBox: shape.viewBox,
+    viewBox: outputViewBox,
+    fitTransform,
     dots: placedDots,
     dotPaths: shape.dotPaths,
     hintPaths: shape.hintPaths,
