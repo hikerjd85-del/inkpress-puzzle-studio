@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Download,
   FilePlus2,
   Loader2,
@@ -262,24 +264,100 @@ export function StudioApp() {
     [includeCover, coverTitle, coverSubtitle, layoutMode, lang, ageGroup, usePersianDigits],
   );
 
-  const bookletPageCount = useMemo(() => {
-    const coverPages = includeCover ? (layoutMode === 'duplex' ? 2 : 1) : 0;
-    return coverPages + bookletPuzzles.length * 2;
+  const bookletPages = useMemo<BookletSelection[]>(() => {
+    if (bookletPuzzles.length === 0) return [];
+    const pages: BookletSelection[] = [];
+    if (includeCover) {
+      pages.push({ kind: 'cover' });
+      if (layoutMode === 'duplex') {
+        pages.push({ kind: 'inside-cover' });
+      }
+    }
+    if (layoutMode === 'duplex') {
+      for (let i = 0; i < bookletPuzzles.length; i++) {
+        pages.push({ kind: 'puzzle', index: i, side: 'front' });
+        pages.push({ kind: 'puzzle', index: i, side: 'back' });
+      }
+    } else {
+      for (let i = 0; i < bookletPuzzles.length; i++) {
+        pages.push({ kind: 'puzzle', index: i, side: 'front' });
+      }
+      for (let i = 0; i < bookletPuzzles.length; i++) {
+        pages.push({ kind: 'puzzle', index: i, side: 'back' });
+      }
+    }
+    return pages;
   }, [bookletPuzzles.length, includeCover, layoutMode]);
+
+  const bookletPageCount = bookletPages.length;
+
+  const activeBookletPageIdx = useMemo(() => {
+    if (bookletPages.length === 0) return 0;
+    const found = bookletPages.findIndex((p) => {
+      if (p.kind !== bookletSelection.kind) return false;
+      if (p.kind === 'puzzle' && bookletSelection.kind === 'puzzle') {
+        return p.index === bookletSelection.index && p.side === bookletSelection.side;
+      }
+      return true;
+    });
+    return found === -1 ? 0 : found;
+  }, [bookletPages, bookletSelection]);
+
+  const activeBookletSelection = bookletPages[activeBookletPageIdx] ?? bookletSelection;
 
   const bookletPreviewHtml = useMemo(() => {
     if (bookletPuzzles.length === 0) {
       return renderCoverSheetHtml(bookletOptions, 0);
     }
-    if (bookletSelection.kind === 'cover') {
+    if (activeBookletSelection.kind === 'cover') {
       return renderCoverSheetHtml(bookletOptions, bookletPuzzles.length);
     }
-    if (bookletSelection.kind === 'inside-cover') {
+    if (activeBookletSelection.kind === 'inside-cover') {
       return renderInsideCoverSheetHtml(bookletOptions);
     }
-    const target = bookletPuzzles[bookletSelection.index] || bookletPuzzles[0];
-    return renderPuzzleSheetHtml(target, bookletSelection.side, bookletSelection.index * 2 + (includeCover ? (layoutMode === 'duplex' ? 3 : 2) : 1) + (bookletSelection.side === 'back' ? 1 : 0));
-  }, [bookletPuzzles, bookletSelection, bookletOptions, includeCover, layoutMode]);
+    const target = bookletPuzzles[activeBookletSelection.index] || bookletPuzzles[0];
+    return renderPuzzleSheetHtml(target, activeBookletSelection.side, activeBookletPageIdx + 1);
+  }, [bookletPuzzles, activeBookletSelection, activeBookletPageIdx, bookletOptions]);
+
+  const stepBookletPage = useCallback(
+    (delta: -1 | 1) => {
+      if (bookletPages.length === 0) return;
+      const nextIdx = activeBookletPageIdx + delta;
+      if (nextIdx >= 0 && nextIdx < bookletPages.length) {
+        setBookletSelection(bookletPages[nextIdx]);
+      }
+    },
+    [bookletPages, activeBookletPageIdx],
+  );
+
+  // Flip through booklet pages with Left / Right arrow keys
+  useEffect(() => {
+    if (mode !== 'booklet' || bookletPages.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepBookletPage(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepBookletPage(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, bookletPages.length, stepBookletPage]);
 
   const handleGenerateNew = () => {
     if (effectiveType === 'dot-to-dot') {
@@ -1221,29 +1299,73 @@ export function StudioApp() {
           {/* Center Preview + Right Queue */}
           <div className="flex-1 flex flex-col xl:flex-row min-w-0 min-h-0">
             <section className="atelier-desk flex-1 flex flex-col p-4 lg:p-6 min-w-0">
-              {bookletPuzzles.length > 0 && bookletSelection.kind === 'puzzle' && (
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <SegmentedControl<PreviewSide>
-                    ariaLabel="Booklet sheet side"
-                    value={bookletSelection.side}
-                    onChange={(nextSide) =>
-                      setBookletSelection({ ...bookletSelection, side: nextSide })
-                    }
-                    options={[
-                      { value: 'front', label: t.frontPuzzle },
-                      {
-                        value: 'back',
-                        label:
-                          bookletPuzzles[bookletSelection.index]?.kind === 'dot-to-dot'
-                            ? t.backColoring
-                            : t.backSolution,
-                      },
-                    ]}
-                  />
-                  <span className="text-[13px] font-medium text-[#4B5563] tabular-nums">
-                    #{formatNumber(bookletSelection.index + 1, lang, usePersianDigits)} /{' '}
-                    {formatNumber(bookletPuzzles.length, lang, usePersianDigits)}
-                  </span>
+              {bookletPuzzles.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-3">
+                    {activeBookletSelection.kind === 'puzzle' ? (
+                      <>
+                        <SegmentedControl<PreviewSide>
+                          ariaLabel="Booklet sheet side"
+                          value={activeBookletSelection.side}
+                          onChange={(nextSide) =>
+                            setBookletSelection({ ...activeBookletSelection, side: nextSide })
+                          }
+                          options={[
+                            { value: 'front', label: t.frontPuzzle },
+                            {
+                              value: 'back',
+                              label:
+                                bookletPuzzles[activeBookletSelection.index]?.kind === 'dot-to-dot'
+                                  ? t.backColoring
+                                  : t.backSolution,
+                            },
+                          ]}
+                        />
+                        <span className="text-[13px] font-medium text-[#4B5563] tabular-nums hidden sm:inline">
+                          #{formatNumber(activeBookletSelection.index + 1, lang, usePersianDigits)} /{' '}
+                          {formatNumber(bookletPuzzles.length, lang, usePersianDigits)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[14px] font-bold text-[#111827]">
+                        {activeBookletSelection.kind === 'cover'
+                          ? t.coverPreview
+                          : t.insideCoverPreview}
+                      </span>
+                    )}
+                  </div>
+
+                  <div dir="ltr" className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label={t.prevPage}
+                      title={t.prevPage}
+                      disabled={activeBookletPageIdx <= 0}
+                      onClick={() => stepBookletPage(-1)}
+                      className="studio-transition w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[#111827] disabled:opacity-35 disabled:pointer-events-none inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span
+                      dir={lang === 'fa' ? 'rtl' : 'ltr'}
+                      className="text-[13px] font-semibold text-[#374151] tabular-nums px-2 min-w-[92px] text-center"
+                    >
+                      {t.bookletPageOf(
+                        formatNumber(activeBookletPageIdx + 1, lang, usePersianDigits),
+                        formatNumber(bookletPages.length, lang, usePersianDigits),
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t.nextPage}
+                      title={t.nextPage}
+                      disabled={activeBookletPageIdx >= bookletPages.length - 1}
+                      onClick={() => stepBookletPage(1)}
+                      className="studio-transition w-8 h-8 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[#111827] disabled:opacity-35 disabled:pointer-events-none inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -1267,7 +1389,29 @@ export function StudioApp() {
                   </div>
                 </div>
               ) : (
-                <LetterPreview html={bookletPreviewHtml} altLabel="Booklet Page Preview" />
+                <div dir="ltr" className="relative flex-1 flex min-h-0 w-full">
+                  <button
+                    type="button"
+                    aria-label={t.prevPage}
+                    title={t.prevPage}
+                    disabled={activeBookletPageIdx <= 0}
+                    onClick={() => stepBookletPage(-1)}
+                    className="hidden sm:inline-flex w-10 h-10 rounded-full bg-white/95 border border-[#CBD5E1] shadow-sm hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[#111827] disabled:opacity-30 disabled:pointer-events-none studio-transition cursor-pointer items-center justify-center absolute top-1/2 -translate-y-1/2 left-2 lg:left-4 z-10"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <LetterPreview html={bookletPreviewHtml} altLabel="Booklet Page Preview" />
+                  <button
+                    type="button"
+                    aria-label={t.nextPage}
+                    title={t.nextPage}
+                    disabled={activeBookletPageIdx >= bookletPages.length - 1}
+                    onClick={() => stepBookletPage(1)}
+                    className="hidden sm:inline-flex w-10 h-10 rounded-full bg-white/95 border border-[#CBD5E1] shadow-sm hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[#111827] disabled:opacity-30 disabled:pointer-events-none studio-transition cursor-pointer items-center justify-center absolute top-1/2 -translate-y-1/2 right-2 lg:right-4 z-10"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </div>
               )}
             </section>
 
@@ -1298,7 +1442,7 @@ export function StudioApp() {
                       type="button"
                       onClick={() => setBookletSelection({ kind: 'cover' })}
                       className={`w-full px-4 py-3 text-start studio-transition cursor-pointer ${
-                        bookletSelection.kind === 'cover' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                        activeBookletSelection.kind === 'cover' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
                       }`}
                     >
                       <div className="text-[14px] font-semibold text-[#111827]">
@@ -1311,7 +1455,7 @@ export function StudioApp() {
                         type="button"
                         onClick={() => setBookletSelection({ kind: 'inside-cover' })}
                         className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
-                          bookletSelection.kind === 'inside-cover'
+                          activeBookletSelection.kind === 'inside-cover'
                             ? 'bg-[#EFF6FF]'
                             : 'hover:bg-[#F8FAFC]'
                         }`}
@@ -1327,7 +1471,7 @@ export function StudioApp() {
                 {bookletPuzzles.map((p, idx) => {
                   const info = getPuzzleDisplayTitle(p, lang);
                   const active =
-                    bookletSelection.kind === 'puzzle' && bookletSelection.index === idx;
+                    activeBookletSelection.kind === 'puzzle' && activeBookletSelection.index === idx;
                   return (
                     <div
                       key={`${p.id}-${idx}`}

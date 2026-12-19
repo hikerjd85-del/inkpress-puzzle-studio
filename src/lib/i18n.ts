@@ -102,6 +102,9 @@ export interface StudioStrings {
   removeItem: string;
   moveUp: string;
   moveDown: string;
+  prevPage: string;
+  nextPage: string;
+  bookletPageOf: (current: string | number, total: string | number) => string;
   errorExport: string;
 }
 
@@ -205,6 +208,9 @@ export const STRINGS: Record<Language, StudioStrings> = {
     removeItem: 'Remove',
     moveUp: 'Move up',
     moveDown: 'Move down',
+    prevPage: 'Previous page (←)',
+    nextPage: 'Next page (→)',
+    bookletPageOf: (current, total) => `Page ${current} / ${total}`,
     errorExport: 'Could not export PDF. Check that Google Chrome is installed on this Mac.',
   },
   fa: {
@@ -306,6 +312,9 @@ export const STRINGS: Record<Language, StudioStrings> = {
     removeItem: 'حذف',
     moveUp: 'انتقال به بالا',
     moveDown: 'انتقال به پایین',
+    prevPage: 'صفحه قبل (←)',
+    nextPage: 'صفحه بعد (→)',
+    bookletPageOf: (current, total) => `صفحه ${current} از ${total}`,
     errorExport: 'ساخت PDF انجام نشد. مطمئن شوید Google Chrome روی مک نصب است.',
   },
 };
