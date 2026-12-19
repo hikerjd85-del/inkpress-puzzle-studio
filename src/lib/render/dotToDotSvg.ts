@@ -79,28 +79,127 @@ export function renderDotToDotSvg(
     }
   }
 
-  // Helper dashed arrow from dot 1 -> dot 2 for kids so starting is instantly clear
+  // Helper dashed arrows for kids: bold primary arrow (1 -> 2) + 3–5 mid-path directional arrows
   if (isKids && puzzle.dots.length >= 2) {
-    const p1 = puzzle.dots[0];
-    const p2 = puzzle.dots[1];
-    const dx = p2.x - p1.x;
-    const dy = p2.y - p1.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len;
-    const uy = dy / len;
-    const sx = p1.x + ux * 28;
-    const sy = p1.y + uy * 28;
-    const ex = p1.x + ux * Math.min(len * 0.56, 98);
-    const ey = p1.y + uy * Math.min(len * 0.56, 98);
-    const ah = 16;
-    const px = -uy;
-    const py = ux;
-    parts.push(
-      `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#1D4ED8" stroke-width="4.8" stroke-dasharray="10 8" />`,
-    );
-    parts.push(
-      `<path d="M ${f(ex - ux * ah + px * 9.5)} ${f(ey - uy * ah + py * 9.5)} L ${f(ex)} ${f(ey)} L ${f(ex - ux * ah - px * 9.5)} ${f(ey - uy * ah - py * 9.5)}" fill="none" stroke="#1D4ED8" stroke-width="4.8" />`,
-    );
+    interface DotSeg {
+      p1: (typeof puzzle.dots)[number];
+      p2: (typeof puzzle.dots)[number];
+      len: number;
+      ux: number;
+      uy: number;
+    }
+    const segs: DotSeg[] = [];
+    for (let i = 0; i < puzzle.dots.length - 1; i++) {
+      const p1 = puzzle.dots[i];
+      const p2 = puzzle.dots[i + 1];
+      if (p1.pathIndex !== p2.pathIndex) continue;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      segs.push({ p1, p2, len, ux: dx / len, uy: dy / len });
+    }
+    const lastDot = puzzle.dots[puzzle.dots.length - 1];
+    const firstDot = puzzle.dots[0];
+    if (lastDot.isClosedSegmentEnd && lastDot.pathIndex === firstDot.pathIndex) {
+      const dx = firstDot.x - lastDot.x;
+      const dy = firstDot.y - lastDot.y;
+      const len = Math.hypot(dx, dy) || 1;
+      segs.push({ p1: lastDot, p2: firstDot, len, ux: dx / len, uy: dy / len });
+    }
+
+    if (segs.length > 0) {
+      // Primary Start arrow on segment 0 (1 -> 2)
+      const s0 = segs[0];
+      const startDist = Math.min(34, s0.len * 0.28);
+      const endDist = Math.min(s0.len - 24, Math.max(s0.len * 0.58, startDist + 55), startDist + 95);
+      if (endDist > startDist + 14) {
+        const sx = s0.p1.x + s0.ux * startDist;
+        const sy = s0.p1.y + s0.uy * startDist;
+        const ex = s0.p1.x + s0.ux * endDist;
+        const ey = s0.p1.y + s0.uy * endDist;
+        const ah = 16;
+        const px = -s0.uy;
+        const py = s0.ux;
+        parts.push(
+          `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#1D4ED8" stroke-width="4.8" stroke-dasharray="10 8" />`,
+        );
+        parts.push(
+          `<path d="M ${f(ex - s0.ux * ah + px * 9.5)} ${f(ey - s0.uy * ah + py * 9.5)} L ${f(ex)} ${f(ey)} L ${f(ex - s0.ux * ah - px * 9.5)} ${f(ey - s0.uy * ah - py * 9.5)}" fill="none" stroke="#1D4ED8" stroke-width="4.8" />`,
+        );
+      }
+
+      // 3 to 5 evenly spaced mid-path helper arrows avoiding labels and crowded segments
+      const n = puzzle.dots.length;
+      const desiredExtras = n <= 11 ? 3 : n <= 16 ? 4 : 5;
+      const chosen = new Set<number>([0]);
+
+      const minLabelClearance = (mx: number, my: number): number => {
+        let best = Infinity;
+        for (const d of puzzle.dots) {
+          const dist = Math.hypot(mx - d.labelX, my - d.labelY);
+          if (dist < best) best = dist;
+        }
+        return best;
+      };
+
+      const isAdjacentToChosen = (idx: number): boolean => {
+        for (const c of chosen) {
+          if (Math.abs(idx - c) <= 1) return true;
+        }
+        return false;
+      };
+
+      for (let k = 1; k <= desiredExtras; k++) {
+        const target = Math.round((k * segs.length) / (desiredExtras + 1));
+        const offsets = [0, 1, -1];
+        let bestIdx = -1;
+        let bestClear = -1;
+
+        for (const allowAdjacent of [false, true]) {
+          for (const off of offsets) {
+            const idx = target + off;
+            if (idx <= 0 || idx >= segs.length) continue;
+            if (chosen.has(idx)) continue;
+            if (!allowAdjacent && isAdjacentToChosen(idx)) continue;
+            const seg = segs[idx];
+            if (seg.len < 68) continue;
+            const mx = (seg.p1.x + seg.p2.x) * 0.5;
+            const my = (seg.p1.y + seg.p2.y) * 0.5;
+            const clear = minLabelClearance(mx, my);
+            if (clear > bestClear) {
+              bestClear = clear;
+              bestIdx = idx;
+            }
+          }
+          if (bestIdx !== -1) break;
+        }
+
+        if (bestIdx !== -1) {
+          chosen.add(bestIdx);
+          const seg = segs[bestIdx];
+          const arrowLen = Math.min(82, Math.max(28, seg.len - 54));
+          const mx = (seg.p1.x + seg.p2.x) * 0.5;
+          const my = (seg.p1.y + seg.p2.y) * 0.5;
+          const sx = mx - seg.ux * (arrowLen * 0.5);
+          const sy = my - seg.uy * (arrowLen * 0.5);
+          const ex = mx + seg.ux * (arrowLen * 0.5);
+          const ey = my + seg.uy * (arrowLen * 0.5);
+          const ah = 13.5;
+          const px = -seg.uy;
+          const py = seg.ux;
+          parts.push(
+            `<g opacity="0.88">`,
+          );
+          parts.push(
+            `<line x1="${f(sx)}" y1="${f(sy)}" x2="${f(ex)}" y2="${f(ey)}" stroke="#3B82F6" stroke-width="4.2" stroke-dasharray="8 7" />`,
+          );
+          parts.push(
+            `<path d="M ${f(ex - seg.ux * ah + px * 8.0)} ${f(ey - seg.uy * ah + py * 8.0)} L ${f(ex)} ${f(ey)} L ${f(ex - seg.ux * ah - px * 8.0)} ${f(ey - seg.uy * ah - py * 8.0)}" fill="none" stroke="#3B82F6" stroke-width="4.2" />`,
+          );
+          parts.push(`</g>`);
+        }
+      }
+    }
   }
 
   const isUltra = !isKids && puzzle.totalDots > 180;

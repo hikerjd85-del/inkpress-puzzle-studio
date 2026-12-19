@@ -1,7 +1,23 @@
-import type { KidsMazeIconPairId, MazePuzzle, Point2D } from '@/lib/types';
+import type { KidsMazeIconPairId, MazePuzzle, Point2D, WallSegment } from '@/lib/types';
 
 function f(n: number): string {
   return Number(n.toFixed(1)).toString();
+}
+
+function renderMazeArrow(seg: WallSegment): string {
+  const dx = seg.x2 - seg.x1;
+  const dy = seg.y2 - seg.y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const px = -uy;
+  const py = ux;
+  const ah = 16;
+  const wing = 11;
+  return `<g fill="none" stroke="#1D4ED8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="${f(seg.x1)}" y1="${f(seg.y1)}" x2="${f(seg.x2)}" y2="${f(seg.y2)}" />
+    <path d="M ${f(seg.x2 - ux * ah + px * wing)} ${f(seg.y2 - uy * ah + py * wing)} L ${f(seg.x2)} ${f(seg.y2)} L ${f(seg.x2 - ux * ah - px * wing)} ${f(seg.y2 - uy * ah - py * wing)}" />
+  </g>`;
 }
 
 function arcToSvgD(cx: number, cy: number, r: number, startAngle: number, endAngle: number): string {
@@ -148,8 +164,15 @@ export function renderMazeSvg(puzzle: MazePuzzle, solved: boolean): string {
     );
   }
 
-  // Outer rectangular frame for rect mazes
-  if (puzzle.outerFrame) {
+  // Outer boundary: open-gate perimeter segments for kids mazes, closed rounded rect for adult mazes
+  if (puzzle.outerWalls && puzzle.outerWalls.length > 0) {
+    const outerD = puzzle.outerWalls
+      .map((w) => `M ${f(w.x1)} ${f(w.y1)} L ${f(w.x2)} ${f(w.y2)}`)
+      .join(' ');
+    parts.push(
+      `<path d="${outerD}" fill="none" stroke="#111827" stroke-width="${f(puzzle.wallStrokeWidth * 1.18)}"/>`,
+    );
+  } else if (puzzle.outerFrame) {
     const fr = puzzle.outerFrame;
     parts.push(
       `<rect x="${f(fr.x)}" y="${f(fr.y)}" width="${f(fr.width)}" height="${f(fr.height)}" rx="${f(fr.rx)}" fill="none" stroke="#111827" stroke-width="${f(puzzle.wallStrokeWidth * 1.15)}"/>`,
@@ -174,6 +197,12 @@ export function renderMazeSvg(puzzle: MazePuzzle, solved: boolean): string {
     parts.push(
       `<path d="${arcD}" fill="none" stroke="#111827" stroke-width="${f(puzzle.wallStrokeWidth)}"/>`,
     );
+  }
+
+  // Start / Finish directional arrows for Kids front sheet
+  if (isKids && !solved) {
+    if (puzzle.entryArrow) parts.push(renderMazeArrow(puzzle.entryArrow));
+    if (puzzle.exitArrow) parts.push(renderMazeArrow(puzzle.exitArrow));
   }
 
   // Start / Finish markers

@@ -113,6 +113,9 @@ export interface MazePuzzle {
     height: number;
     rx: number;
   };
+  outerWalls?: WallSegment[];
+  entryArrow?: WallSegment;
+  exitArrow?: WallSegment;
   solutionPath: Point2D[];
   startPoint: Point2D;
   endPoint: Point2D;

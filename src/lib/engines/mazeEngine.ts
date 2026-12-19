@@ -99,7 +99,10 @@ function generateRectMaze(
   startPoint: Point2D;
   endPoint: Point2D;
   viewBox: [number, number, number, number];
-  outerFrame: { type: 'rect'; x: number; y: number; width: number; height: number; rx: number };
+  outerFrame?: { type: 'rect'; x: number; y: number; width: number; height: number; rx: number };
+  outerWalls?: WallSegment[];
+  entryArrow?: WallSegment;
+  exitArrow?: WallSegment;
   wallStrokeWidth: number;
   solutionStrokeWidth: number;
   startMarkerRadius: number;
@@ -169,7 +172,7 @@ function generateRectMaze(
   const nodePath = bfsShortestPath(adj, startNode, endNode);
 
   // Coordinate space fits cleanly in 1000x1000 box
-  const pad = isKids ? 88 : 56;
+  const pad = isKids ? 128 : 56;
   const availW = 1000 - pad * 2;
   const availH = 1000 - pad * 2;
   const cell = Math.min(availW / cols, availH / rows);
@@ -224,9 +227,39 @@ function generateRectMaze(
   const wallStrokeWidth = isKids ? Math.max(9, cell * 0.085) : Math.max(2.6, Math.min(4.8, cell * 0.14));
   const solutionStrokeWidth = isKids ? Math.max(10, cell * 0.11) : Math.max(3.2, Math.min(6, cell * 0.28));
 
+  const coreSolutionPath = nodePath.map(centerOf);
+
+  if (isKids) {
+    const gateInX = ox + 0.5 * cell;
+    const gateOutX = ox + (cols - 0.5) * cell;
+    const outerWalls: WallSegment[] = [
+      { x1: ox, y1: oy, x2: ox, y2: oy + boardH }, // Left wall
+      { x1: ox, y1: oy + boardH, x2: ox + (cols - 1) * cell, y2: oy + boardH }, // Bottom closed wall
+      { x1: ox + cell, y1: oy, x2: ox + boardW, y2: oy }, // Top closed wall
+      { x1: ox + boardW, y1: oy, x2: ox + boardW, y2: oy + boardH }, // Right wall
+    ];
+    return {
+      walls,
+      solutionPath: [
+        { x: gateInX, y: 96 },
+        ...coreSolutionPath,
+        { x: gateOutX, y: 904 },
+      ],
+      startPoint: { x: gateInX, y: 52 },
+      endPoint: { x: gateOutX, y: 948 },
+      viewBox: [0, 0, 1000, 1000],
+      outerWalls,
+      entryArrow: { x1: gateInX, y1: 92, x2: gateInX, y2: 140 },
+      exitArrow: { x1: gateOutX, y1: 860, x2: gateOutX, y2: 908 },
+      wallStrokeWidth,
+      solutionStrokeWidth,
+      startMarkerRadius: 46,
+    };
+  }
+
   return {
     walls,
-    solutionPath: nodePath.map(centerOf),
+    solutionPath: coreSolutionPath,
     startPoint: centerOf(startNode),
     endPoint: centerOf(endNode),
     viewBox: [0, 0, 1000, 1000],
@@ -236,11 +269,11 @@ function generateRectMaze(
       y: oy,
       width: boardW,
       height: boardH,
-      rx: isKids ? 18 : 6,
+      rx: 6,
     },
     wallStrokeWidth,
     solutionStrokeWidth,
-    startMarkerRadius: isKids ? cell * 0.34 : Math.max(6, cell * 0.36),
+    startMarkerRadius: Math.max(6, cell * 0.36),
   };
 }
 
@@ -673,6 +706,9 @@ export function generateMaze(opts: MazeOptions): MazePuzzle {
       walls: data.walls,
       arcs: [],
       outerFrame: data.outerFrame,
+      outerWalls: data.outerWalls,
+      entryArrow: data.entryArrow,
+      exitArrow: data.exitArrow,
       solutionPath: data.solutionPath,
       startPoint: data.startPoint,
       endPoint: data.endPoint,
