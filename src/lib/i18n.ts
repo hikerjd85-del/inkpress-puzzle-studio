@@ -10,6 +10,22 @@ export interface StudioStrings {
   typeCrossword: string;
   typeMaze: string;
   typeDotToDot: string;
+  typeTracing: string;
+  typeShadowMatching: string;
+  typeSpotDifference: string;
+  typeCountColor: string;
+  tracingCategoryLabel: string;
+  tracingLetters: string;
+  tracingNumbers: string;
+  tracingShapes: string;
+  spotSceneLabel: string;
+  scenePark: string;
+  sceneOcean: string;
+  sceneSpace: string;
+  sceneFarm: string;
+  countColorModeLabel: string;
+  modeCount: string;
+  modeCutPaste: string;
   frontPuzzle: string;
   backSolution: string;
   backColoring: string;
@@ -77,11 +93,19 @@ export interface StudioStrings {
   countCrosswords: string;
   countMazes: string;
   countDotToDots: string;
+  countTracing: string;
+  countShadows: string;
+  countSpots: string;
+  countCountColor: string;
   buildCustomBooklet: string;
   coverOptionsLabel: string;
   includeCoverLabel: string;
   coverTitleLabel: string;
   coverSubtitleLabel: string;
+  coverDedicationLabel: string;
+  coverDedicationPlaceholder: string;
+  includeTocLabel: string;
+  showPageNumbersLabel: string;
   layoutModeLabel: string;
   layoutDuplex: string;
   layoutEnd: string;
@@ -97,7 +121,22 @@ export interface StudioStrings {
   defaultCoverSubAdults: string;
   coverPreview: string;
   insideCoverPreview: string;
+  tocPreview: string;
+  tocBackPreview: string;
   kidsCrosswordHint: string;
+  savedPacksBtn: string;
+  saveFavoriteBtn: string;
+  savePackBtn: string;
+  copyShareLinkBtn: string;
+  savedToast: string;
+  linkCopiedToast: string;
+  loadedShareToast: string;
+  savedDrawerTitle: string;
+  emptySavedText: string;
+  loadPackBtn: string;
+  deletePackBtn: string;
+  savedSingleBadge: string;
+  savedBookletBadge: string;
   regenerateItem: string;
   removeItem: string;
   moveUp: string;
@@ -119,6 +158,22 @@ export const STRINGS: Record<Language, StudioStrings> = {
     typeCrossword: 'Crossword',
     typeMaze: 'Maze',
     typeDotToDot: 'Dot-to-Dot',
+    typeTracing: 'Tracing',
+    typeShadowMatching: 'Shadow Match',
+    typeSpotDifference: 'Spot Diff',
+    typeCountColor: 'Count / Cut',
+    tracingCategoryLabel: 'Practice Type',
+    tracingLetters: 'Letters',
+    tracingNumbers: 'Numbers',
+    tracingShapes: 'Shapes',
+    spotSceneLabel: 'Scene',
+    scenePark: 'Sunny Park',
+    sceneOcean: 'Ocean Friends',
+    sceneSpace: 'Space Adventure',
+    sceneFarm: 'Happy Farm',
+    countColorModeLabel: 'Sheet Mode',
+    modeCount: 'Count & Color',
+    modeCutPaste: 'Cut & Paste',
     frontPuzzle: 'Front: Puzzle',
     backSolution: 'Back: Solution',
     backColoring: 'Back: Coloring Page',
@@ -182,11 +237,19 @@ export const STRINGS: Record<Language, StudioStrings> = {
     countCrosswords: 'Crosswords',
     countMazes: 'Mazes',
     countDotToDots: 'Dot-to-Dots',
+    countTracing: 'Tracing',
+    countShadows: 'Shadow Match',
+    countSpots: 'Spot the Diff',
+    countCountColor: 'Count / Cut-Paste',
     buildCustomBooklet: 'Build Custom Booklet',
     coverOptionsLabel: 'Cover & Home Print',
     includeCoverLabel: 'Include printed cover',
     coverTitleLabel: 'Cover Title',
     coverSubtitleLabel: 'Subtitle',
+    coverDedicationLabel: 'Dedication (optional)',
+    coverDedicationPlaceholder: 'e.g. Made with love for Maya',
+    includeTocLabel: 'Table of Contents & checklist',
+    showPageNumbersLabel: 'Show page numbers',
     layoutModeLabel: 'Page Pairing',
     layoutDuplex: 'Duplex (Front / Back)',
     layoutEnd: 'Answers at End',
@@ -203,7 +266,22 @@ export const STRINGS: Record<Language, StudioStrings> = {
     defaultCoverSubAdults: 'Crosswords, geometric mazes, and detailed dot-to-dot plates',
     coverPreview: 'Cover Page',
     insideCoverPreview: 'Inside Cover',
-    kidsCrosswordHint: 'Crosswords are enabled for Adults 30+. Kids 4–5 includes Mazes and Dot-to-Dot.',
+    tocPreview: 'Contents & Checklist',
+    tocBackPreview: 'Certificate / Notes',
+    kidsCrosswordHint: 'Ages 4–5 includes Mazes, Dot-to-Dot, Tracing, Shadow Match, Spot-the-Diff & Count/Cut.',
+    savedPacksBtn: 'Saved',
+    saveFavoriteBtn: 'Save Favorite',
+    savePackBtn: 'Save Pack',
+    copyShareLinkBtn: 'Copy Share Link',
+    savedToast: 'Saved to your favorites',
+    linkCopiedToast: 'Share link copied!',
+    loadedShareToast: 'Loaded shared pack from URL',
+    savedDrawerTitle: 'Saved Favorites & Packs',
+    emptySavedText: 'Save any single puzzle or booklet to reprint it anytime or copy a shareable link.',
+    loadPackBtn: 'Load',
+    deletePackBtn: 'Delete',
+    savedSingleBadge: 'Single',
+    savedBookletBadge: 'Booklet',
     regenerateItem: 'Regenerate puzzle',
     removeItem: 'Remove',
     moveUp: 'Move up',
@@ -223,6 +301,22 @@ export const STRINGS: Record<Language, StudioStrings> = {
     typeCrossword: 'کراس‌ورد',
     typeMaze: 'ماز',
     typeDotToDot: 'نقطه‌به‌نقطه',
+    typeTracing: 'خط‌چین',
+    typeShadowMatching: 'تطبیق سایه',
+    typeSpotDifference: 'تفاوت‌ها',
+    typeCountColor: 'شمارش / برش',
+    tracingCategoryLabel: 'نوع تمرین',
+    tracingLetters: 'حروف',
+    tracingNumbers: 'اعداد',
+    tracingShapes: 'اشکال',
+    spotSceneLabel: 'صحنه',
+    scenePark: 'پارک آفتابی',
+    sceneOcean: 'دنیای زیر آب',
+    sceneSpace: 'سفر فضایی',
+    sceneFarm: 'مزرعه شاد',
+    countColorModeLabel: 'حالت برگه',
+    modeCount: 'شمارش و رنگ',
+    modeCutPaste: 'برش و چسباندن',
     frontPuzzle: 'روی صفحه: پازل',
     backSolution: 'پشت صفحه: پاسخ',
     backColoring: 'پشت صفحه: رنگ‌آمیزی',
@@ -286,11 +380,19 @@ export const STRINGS: Record<Language, StudioStrings> = {
     countCrosswords: 'کراس‌ورد',
     countMazes: 'ماز',
     countDotToDots: 'نقطه‌به‌نقطه',
+    countTracing: 'خط‌چین',
+    countShadows: 'تطبیق سایه',
+    countSpots: 'تفاوت‌ها',
+    countCountColor: 'شمارش / برش',
     buildCustomBooklet: 'ساخت با ترکیب دلخواه',
     coverOptionsLabel: 'جلد و چاپ خانگی',
     includeCoverLabel: 'افزودن جلد دفترچه',
     coverTitleLabel: 'عنوان جلد',
     coverSubtitleLabel: 'زیرعنوان',
+    coverDedicationLabel: 'تقدیم به (اختیاری)',
+    coverDedicationPlaceholder: 'مثلاً با عشق برای...',
+    includeTocLabel: 'فهرست و چک‌لیست پیشرفت',
+    showPageNumbersLabel: 'شماره‌گذاری صفحات',
     layoutModeLabel: 'چیدمان صفحات',
     layoutDuplex: 'دوطرفه (رو و پشت)',
     layoutEnd: 'پاسخ‌ها در انتها',
@@ -307,7 +409,22 @@ export const STRINGS: Record<Language, StudioStrings> = {
     defaultCoverSubAdults: 'جدول کلمات متقاطع، مازهای متنوع و طرح‌های نقطه‌به‌نقطه دقیق',
     coverPreview: 'جلد دفترچه',
     insideCoverPreview: 'پشت جلد',
-    kidsCrosswordHint: 'کراس‌ورد مخصوص بزرگسالان است. برای گروه ۴ تا ۵ سال ماز و نقطه‌به‌نقطه فعال است.',
+    tocPreview: 'فهرست و چک‌لیست',
+    tocBackPreview: 'گواهی / یادداشت',
+    kidsCrosswordHint: 'گروه ۴ تا ۵ سال شامل ماز، نقطه‌به‌نقطه، خط‌چین، تطبیق سایه، تفاوت‌ها و شمارش/برش است.',
+    savedPacksBtn: 'ذخیره‌ها',
+    saveFavoriteBtn: 'ذخیره',
+    savePackBtn: 'ذخیره پک',
+    copyShareLinkBtn: 'کپی لینک اشتراک',
+    savedToast: 'در ذخیره‌ها ثبت شد',
+    linkCopiedToast: 'لینک اشتراک کپی شد!',
+    loadedShareToast: 'پک اشتراک‌گذاری‌شده بارگذاری شد',
+    savedDrawerTitle: 'علاقه‌مندی‌ها و پک‌های ذخیره‌شده',
+    emptySavedText: 'هر پازل یا بوکلت را ذخیره کنید تا دوباره چاپ کنید یا لینک آن را بفرستید.',
+    loadPackBtn: 'باز کردن',
+    deletePackBtn: 'حذف',
+    savedSingleBadge: 'تکی',
+    savedBookletBadge: 'بوکلت',
     regenerateItem: 'تولید مجدد پازل',
     removeItem: 'حذف',
     moveUp: 'انتقال به بالا',

@@ -1,6 +1,13 @@
 export type Language = 'en' | 'fa';
 export type AgeGroup = 'kids' | 'adults';
-export type PuzzleType = 'crossword' | 'maze' | 'dot-to-dot';
+export type PuzzleType =
+  | 'crossword'
+  | 'maze'
+  | 'dot-to-dot'
+  | 'tracing'
+  | 'shadow-matching'
+  | 'spot-difference'
+  | 'count-color';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type AdultMazeDifficulty = 'medium' | 'hard' | 'expert';
 export type MazeGeometry = 'rect' | 'circle' | 'hex';
@@ -10,6 +17,18 @@ export type DotDensity = 'standard' | 'detailed' | 'extreme';
 export type DotNumberingStyle = 'sequential' | 'skip2' | 'reverse';
 export type KidsDotLevel = 'simple' | 'normal';
 export type BookletLayoutMode = 'duplex' | 'answers-at-end';
+export type TracingCategory = 'letters' | 'numbers' | 'shapes';
+export type TracingShapeId =
+  | 'circle'
+  | 'square'
+  | 'triangle'
+  | 'star'
+  | 'heart'
+  | 'diamond'
+  | 'oval'
+  | 'hexagon';
+export type SpotSceneId = 'park' | 'ocean' | 'space' | 'farm';
+export type CountColorMode = 'count' | 'cut-paste';
 
 export type KidsMazeIconPairId =
   | 'bunny-carrot'
@@ -186,7 +205,111 @@ export interface DotToDotPuzzle {
   closedPathFlags: boolean[];
 }
 
-export type AnyPuzzle = CrosswordPuzzle | MazePuzzle | DotToDotPuzzle;
+export interface TracingItem {
+  glyph: string;
+  labelEn: string;
+  labelFa: string;
+  kind: 'letter' | 'number' | 'shape';
+  shapeId?: TracingShapeId;
+  count?: number;
+}
+
+export interface TracingPuzzle {
+  kind: 'tracing';
+  id: string;
+  seed: number;
+  lang: Language;
+  ageGroup: 'kids';
+  category: TracingCategory;
+  titleEn: string;
+  titleFa: string;
+  items: TracingItem[];
+  usePersianDigits: boolean;
+}
+
+export interface ShadowMatchPair {
+  shapeId: string;
+  titleEn: string;
+  titleFa: string;
+  viewBox: [number, number, number, number];
+  dotPaths: string[];
+  coloringPaths: string[];
+}
+
+export interface ShadowMatchingPuzzle {
+  kind: 'shadow-matching';
+  id: string;
+  seed: number;
+  lang: Language;
+  ageGroup: 'kids';
+  pairs: ShadowMatchPair[];
+  rightOrder: number[];
+  usePersianDigits: boolean;
+}
+
+export interface SpotDifferenceItem {
+  id: string;
+  cx: number;
+  cy: number;
+  r: number;
+  labelEn: string;
+  labelFa: string;
+}
+
+export interface SpotDifferencePuzzle {
+  kind: 'spot-difference';
+  id: string;
+  seed: number;
+  lang: Language;
+  ageGroup: 'kids';
+  sceneId: SpotSceneId;
+  titleEn: string;
+  titleFa: string;
+  diffCount: number;
+  activeDiffIds: string[];
+  differences: SpotDifferenceItem[];
+  usePersianDigits: boolean;
+}
+
+export interface CountColorRow {
+  iconId: string;
+  labelEn: string;
+  labelFa: string;
+  count: number;
+}
+
+export interface PatternRow {
+  sequence: string[];
+  answerIcon: string;
+}
+
+export interface CutTile {
+  id: string;
+  iconId: string;
+  correctRow: number;
+}
+
+export interface CountColorPuzzle {
+  kind: 'count-color';
+  id: string;
+  seed: number;
+  lang: Language;
+  ageGroup: 'kids';
+  activityMode: CountColorMode;
+  countRows?: CountColorRow[];
+  patternRows?: PatternRow[];
+  cutTiles?: CutTile[];
+  usePersianDigits: boolean;
+}
+
+export type AnyPuzzle =
+  | CrosswordPuzzle
+  | MazePuzzle
+  | DotToDotPuzzle
+  | TracingPuzzle
+  | ShadowMatchingPuzzle
+  | SpotDifferencePuzzle
+  | CountColorPuzzle;
 
 export interface SinglePuzzleRequest {
   type: PuzzleType;
@@ -210,16 +333,36 @@ export interface SinglePuzzleRequest {
   showAdultHints?: boolean;
   kidsDotLevel?: KidsDotLevel;
   showKidsGuide?: boolean;
+  // Kids activities
+  tracingCategory?: TracingCategory;
+  spotSceneId?: SpotSceneId;
+  countColorMode?: CountColorMode;
 }
 
 export interface BookletOptions {
   includeCover: boolean;
   coverTitle: string;
   coverSubtitle: string;
+  coverDedication?: string;
+  includeToc?: boolean;
+  showPageNumbers?: boolean;
   layoutMode: BookletLayoutMode;
   lang: Language;
   ageGroup: AgeGroup;
   usePersianDigits: boolean;
+}
+
+export interface SavedPack {
+  id: string;
+  version: 1;
+  kind: 'single' | 'booklet';
+  name: string;
+  createdAt: number;
+  single?: SinglePuzzleRequest;
+  booklet?: {
+    options: BookletOptions;
+    items: SinglePuzzleRequest[];
+  };
 }
 
 export interface ExportPdfRequest {

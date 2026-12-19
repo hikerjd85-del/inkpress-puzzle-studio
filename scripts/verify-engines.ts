@@ -1,8 +1,22 @@
 import { generateCrossword } from '../src/lib/engines/crosswordEngine';
 import { generateMaze } from '../src/lib/engines/mazeEngine';
 import { generateDotToDot } from '../src/lib/engines/dotToDotEngine';
+import { generateBookletBatch } from '../src/lib/engines/generatePuzzle';
+import {
+  generateCountColor,
+  generateShadowMatching,
+  generateSpotDifference,
+  generateTracing,
+} from '../src/lib/engines/kidsActivitiesEngine';
+import { buildBookletPagePlan } from '../src/lib/render/letterPageHtml';
+import {
+  decodeSharePack,
+  encodeSharePack,
+  extractPuzzleRequest,
+  rehydrateBookletItems,
+} from '../src/lib/storage/savedPacks';
 import { getCrosswordThemes, getDotShapes } from '../src/lib/data/registry';
-import type { CrosswordPuzzle } from '../src/lib/types';
+import type { BookletOptions, CrosswordPuzzle } from '../src/lib/types';
 
 let failures = 0;
 
@@ -87,6 +101,97 @@ for (const ageGroup of ['kids', 'adults'] as const) {
   }
   console.log(`  OK ${ageGroup}: validated ${shapes.length} vector shapes`);
 }
+
+console.log('=== Verifying Kids 4-5 New Activities ===');
+for (const lang of ['en', 'fa'] as const) {
+  for (const cat of ['letters', 'numbers', 'shapes'] as const) {
+    const tr = generateTracing({ lang, seed: 77, category: cat, usePersianDigits: lang === 'fa' });
+    assert(tr.items.length === 4, `Tracing ${lang}/${cat}: expected 4 items`);
+  }
+  const sh = generateShadowMatching({ lang, seed: 88, usePersianDigits: lang === 'fa' });
+  assert(sh.pairs.length === 5, `Shadow ${lang}: expected 5 pairs`);
+  assert(sh.rightOrder.every((v, i) => v !== i), `Shadow ${lang}: expected non-identity permutation`);
+
+  for (const sc of ['park', 'ocean', 'space', 'farm'] as const) {
+    const sp = generateSpotDifference({ lang, seed: 99, sceneId: sc, usePersianDigits: lang === 'fa' });
+    assert(sp.differences.length === 5 && sp.activeDiffIds.length === 5, `Spot ${lang}/${sc}: expected 5 diffs`);
+  }
+  const cnt = generateCountColor({ lang, seed: 123, mode: 'count', usePersianDigits: lang === 'fa' });
+  assert(cnt.countRows?.length === 4, `Count ${lang}: expected 4 rows`);
+  const cut = generateCountColor({ lang, seed: 123, mode: 'cut-paste', usePersianDigits: lang === 'fa' });
+  assert(cut.patternRows?.length === 4 && cut.cutTiles?.length === 4, `Cut-paste ${lang}: expected 4 rows/tiles`);
+  console.log(`  OK kids-activities/${lang}: tracing, shadow, spot(4 scenes), count & cut-paste`);
+}
+
+console.log('=== Verifying Booklet Duplex Page Plan & URL Share Codec ===');
+const sampleBatch = generateBookletBatch({
+  lang: 'en',
+  ageGroup: 'kids',
+  usePersianDigits: false,
+  crosswordCount: 0,
+  mazeCount: 2,
+  dotToDotCount: 2,
+  tracingCount: 1,
+  shadowCount: 1,
+  spotCount: 1,
+  countColorCount: 1,
+  seed: 4242,
+  shuffle: true,
+});
+assert(sampleBatch.length === 8, `Expected 8 kids booklet items, got ${sampleBatch.length}`);
+
+for (const includeCover of [false, true]) {
+  for (const includeToc of [false, true]) {
+    const opts: BookletOptions = {
+      includeCover,
+      coverTitle: 'Maya Fun Book',
+      coverSubtitle: 'Mazes and more',
+      coverDedication: 'For Maya!',
+      includeToc,
+      showPageNumbers: true,
+      layoutMode: 'duplex',
+      lang: 'en',
+      ageGroup: 'kids',
+      usePersianDigits: false,
+    };
+    const plan = buildBookletPagePlan(sampleBatch, opts);
+    for (const entry of plan) {
+      if (entry.kind === 'puzzle' && entry.side === 'front') {
+        assert(entry.pageNum % 2 === 1, `Duplex parity broken: cover=${includeCover} toc=${includeToc} puzzle#${entry.index} front on p.${entry.pageNum}`);
+      }
+      if (entry.kind === 'puzzle' && entry.side === 'back') {
+        assert(entry.pageNum % 2 === 0, `Duplex parity broken: cover=${includeCover} toc=${includeToc} puzzle#${entry.index} back on p.${entry.pageNum}`);
+      }
+    }
+  }
+}
+console.log('  OK booklet duplex parity across all cover/TOC combos');
+
+const shareOpts: BookletOptions = {
+  includeCover: true,
+  coverTitle: 'Maya Fun Book',
+  coverSubtitle: 'Activities',
+  coverDedication: 'Made with love for Maya',
+  includeToc: true,
+  showPageNumbers: true,
+  layoutMode: 'duplex',
+  lang: 'en',
+  ageGroup: 'kids',
+  usePersianDigits: false,
+};
+const encoded = encodeSharePack({
+  version: 1,
+  kind: 'booklet',
+  name: 'Maya Fun Book',
+  booklet: { options: shareOpts, items: sampleBatch.map(extractPuzzleRequest) },
+});
+console.log(`  OK share URL encoded length (8-item booklet): ${encoded.length} chars`);
+assert(encoded.length < 3500, `Share URL too long: ${encoded.length}`);
+const decoded = decodeSharePack(encoded);
+assert(decoded !== null && decoded.kind === 'booklet' && decoded.booklet?.items.length === 8, 'Failed to decode share pack');
+const rehydrated = rehydrateBookletItems(decoded!.booklet!.items);
+assert(rehydrated.map((p) => p.id).join(',') === sampleBatch.map((p) => p.id).join(','), 'Rehydrated booklet IDs mismatch');
+console.log('  OK share URL round-trip matches every puzzle ID identically');
 
 if (failures > 0) {
   console.error(`\nFAILED with ${failures} assertion errors.`);

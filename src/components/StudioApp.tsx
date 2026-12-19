@@ -5,14 +5,17 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
   Download,
   FilePlus2,
   Loader2,
   RefreshCw,
+  Share2,
   Shuffle,
   Trash2,
+  X,
 } from 'lucide-react';
 import type {
   AdultMazeDifficulty,
@@ -20,6 +23,7 @@ import type {
   AnyPuzzle,
   BookletLayoutMode,
   ClueScale,
+  CountColorMode,
   CrosswordGridSize,
   Difficulty,
   DotNumberingStyle,
@@ -29,6 +33,9 @@ import type {
   Language,
   MazeGeometry,
   PuzzleType,
+  SavedPack,
+  SpotSceneId,
+  TracingCategory,
 } from '@/lib/types';
 import {
   getCrosswordThemes,
@@ -38,10 +45,22 @@ import {
 import { generateBookletBatch, generatePuzzle } from '@/lib/engines/generatePuzzle';
 import { formatNumber, randomSeed } from '@/lib/engines/prng';
 import {
+  buildBookletPagePlan,
   renderCoverSheetHtml,
   renderInsideCoverSheetHtml,
+  renderProgressBackSheetHtml,
   renderPuzzleSheetHtml,
+  renderTocSheetHtml,
 } from '@/lib/render/letterPageHtml';
+import {
+  decodeSharePack,
+  encodeSharePack,
+  extractPuzzleRequest,
+  loadSavedPacks,
+  rehydrateBookletItems,
+  saveSavedPacks,
+  type SharePackPayload,
+} from '@/lib/storage/savedPacks';
 import { getKidsPairLabels } from '@/lib/render/mazeSvg';
 import { STRINGS } from '@/lib/i18n';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -54,7 +73,16 @@ type StageView = 'front' | 'back' | 'gallery';
 type BookletSelection =
   | { kind: 'cover' }
   | { kind: 'inside-cover' }
+  | { kind: 'toc' }
+  | { kind: 'toc-back' }
   | { kind: 'puzzle'; index: number; side: PreviewSide };
+
+const KIDS_ONLY_TYPES: Set<PuzzleType> = new Set([
+  'tracing',
+  'shadow-matching',
+  'spot-difference',
+  'count-color',
+]);
 
 const KIDS_ICON_PAIRS: KidsMazeIconPairId[] = [
   'bunny-carrot',
@@ -94,13 +122,48 @@ function getPuzzleDisplayTitle(p: AnyPuzzle, lang: Language): { title: string; s
       subtitle: p.difficultyLabel,
     };
   }
-  const shapeName = lang === 'fa' ? p.titleFa : p.titleEn;
+  if (p.kind === 'dot-to-dot') {
+    const shapeName = lang === 'fa' ? p.titleFa : p.titleEn;
+    return {
+      title: lang === 'fa' ? `نقطه‌به‌نقطه · ${shapeName}` : `Dot-to-Dot · ${shapeName}`,
+      subtitle:
+        lang === 'fa'
+          ? `${formatNumber(p.totalDots, lang, p.usePersianDigits)} نقطه`
+          : `${p.totalDots} dots`,
+    };
+  }
+  if (p.kind === 'tracing') {
+    return {
+      title: lang === 'fa' ? `خط‌چین · ${p.titleFa}` : `Tracing · ${p.titleEn}`,
+      subtitle:
+        p.category === 'letters'
+          ? lang === 'fa' ? 'حروف' : 'Letters'
+          : p.category === 'numbers'
+            ? lang === 'fa' ? 'اعداد' : 'Numbers'
+            : lang === 'fa' ? 'اشکال' : 'Shapes',
+    };
+  }
+  if (p.kind === 'shadow-matching') {
+    return {
+      title: lang === 'fa' ? 'تطبیق سایه‌ها' : 'Shadow Matching',
+      subtitle: lang === 'fa' ? '۵ جفت' : '5 pairs',
+    };
+  }
+  if (p.kind === 'spot-difference') {
+    return {
+      title: lang === 'fa' ? `تفاوت‌ها · ${p.titleFa}` : `Spot Diff · ${p.titleEn}`,
+      subtitle:
+        lang === 'fa'
+          ? `${formatNumber(p.diffCount, lang, p.usePersianDigits)} تفاوت`
+          : `${p.diffCount} differences`,
+    };
+  }
   return {
-    title: lang === 'fa' ? `نقطه‌به‌نقطه · ${shapeName}` : `Dot-to-Dot · ${shapeName}`,
-    subtitle:
-      lang === 'fa'
-        ? `${formatNumber(p.totalDots, lang, p.usePersianDigits)} نقطه`
-        : `${p.totalDots} dots`,
+    title:
+      p.activityMode === 'cut-paste'
+        ? lang === 'fa' ? 'برش و چسباندن' : 'Cut & Paste Patterns'
+        : lang === 'fa' ? 'شمارش و رنگ‌آمیزی' : 'Count & Color',
+    subtitle: lang === 'fa' ? '۴ ردیف' : '4 rows',
   };
 }
 
@@ -133,18 +196,33 @@ export function StudioApp() {
   const [kidsDotLevel, setKidsDotLevel] = useState<KidsDotLevel>('normal');
   const [showKidsGuide, setShowKidsGuide] = useState(true);
 
+  // Kids activity controls
+  const [tracingCategory, setTracingCategory] = useState<TracingCategory>('letters');
+  const [spotSceneId, setSpotSceneId] = useState<SpotSceneId>('park');
+  const [countColorMode, setCountColorMode] = useState<CountColorMode>('count');
+
   // Booklet state
   const [bookletPuzzles, setBookletPuzzles] = useState<AnyPuzzle[]>([]);
   const [randomTotal, setRandomTotal] = useState(8);
   const [customCrosswords, setCustomCrosswords] = useState(3);
-  const [customMazes, setCustomMazes] = useState(3);
+  const [customMazes, setCustomMazes] = useState(2);
   const [customDots, setCustomDots] = useState(2);
+  const [customTracing, setCustomTracing] = useState(1);
+  const [customShadows, setCustomShadows] = useState(1);
+  const [customSpots, setCustomSpots] = useState(1);
+  const [customCountColor, setCustomCountColor] = useState(1);
   const [includeCover, setIncludeCover] = useState(true);
+  const [includeToc, setIncludeToc] = useState(true);
+  const [showPageNumbers, setShowPageNumbers] = useState(true);
   const [coverTitle, setCoverTitle] = useState(STRINGS.en.defaultCoverTitleAdults);
   const [coverSubtitle, setCoverSubtitle] = useState(STRINGS.en.defaultCoverSubAdults);
+  const [coverDedication, setCoverDedication] = useState('');
   const [layoutMode, setLayoutMode] = useState<BookletLayoutMode>('duplex');
   const [shuffleOrder, setShuffleOrder] = useState(true);
   const [bookletSelection, setBookletSelection] = useState<BookletSelection>({ kind: 'cover' });
+  const [savedPacks, setSavedPacks] = useState<SavedPack[]>([]);
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const skipCoverResetRef = React.useRef(false);
 
   // Export & feedback
   const [isExporting, setIsExporting] = useState(false);
@@ -175,16 +253,98 @@ export function StudioApp() {
 
   // Keep cover defaults aligned when user switches language or age group
   useEffect(() => {
+    if (skipCoverResetRef.current) {
+      skipCoverResetRef.current = false;
+      return;
+    }
     const s = STRINGS[lang];
     setCoverTitle(ageGroup === 'kids' ? s.defaultCoverTitleKids : s.defaultCoverTitleAdults);
     setCoverSubtitle(ageGroup === 'kids' ? s.defaultCoverSubKids : s.defaultCoverSubAdults);
   }, [lang, ageGroup]);
 
-  // Auto-switch away from Crossword for Kids 4-5, and keep valid theme/shape ids
+  const applySharePayload = useCallback((payload: SharePackPayload, toastText?: string) => {
+    if (payload.kind === 'single' && payload.single) {
+      const req = payload.single;
+      skipCoverResetRef.current = true;
+      setMode('single');
+      setLang(req.lang);
+      setAgeGroup(req.ageGroup);
+      setPuzzleType(req.type);
+      setSeed(req.seed);
+      setUsePersianDigits(req.usePersianDigits);
+      if (req.themeId) setThemeId(req.themeId);
+      if (req.gridSize) setGridSize(req.gridSize);
+      if (req.clueScale) setClueScale(req.clueScale);
+      if (req.kidsMazeDifficulty) setKidsMazeDifficulty(req.kidsMazeDifficulty);
+      if (req.adultMazeDifficulty) setAdultMazeDifficulty(req.adultMazeDifficulty);
+      if (req.mazeGeometry) setMazeGeometry(req.mazeGeometry);
+      if (req.iconPairId) setIconPairId(req.iconPairId);
+      if (req.shapeId) setShapeId(req.shapeId);
+      if (req.numberingStyle) setNumberingStyle(req.numberingStyle);
+      if (req.kidsDotLevel) setKidsDotLevel(req.kidsDotLevel);
+      if (req.showKidsGuide !== undefined) setShowKidsGuide(req.showKidsGuide);
+      if (req.tracingCategory) setTracingCategory(req.tracingCategory);
+      if (req.spotSceneId) setSpotSceneId(req.spotSceneId);
+      if (req.countColorMode) setCountColorMode(req.countColorMode);
+      setSide('front');
+      setStageView('front');
+      if (toastText) {
+        setToast(toastText);
+        setTimeout(() => setToast(null), 2600);
+      }
+      return;
+    }
+
+    if (payload.kind === 'booklet' && payload.booklet) {
+      const opts = payload.booklet.options;
+      skipCoverResetRef.current = true;
+      setLang(opts.lang);
+      setAgeGroup(opts.ageGroup);
+      setUsePersianDigits(opts.usePersianDigits);
+      setIncludeCover(opts.includeCover);
+      setIncludeToc(opts.includeToc !== false);
+      setShowPageNumbers(opts.showPageNumbers !== false);
+      setCoverTitle(opts.coverTitle);
+      setCoverSubtitle(opts.coverSubtitle);
+      setCoverDedication(opts.coverDedication || '');
+      setLayoutMode(opts.layoutMode);
+      const rebuilt = rehydrateBookletItems(payload.booklet.items);
+      setBookletPuzzles(rebuilt);
+      setMode('booklet');
+      setBookletSelection(
+        opts.includeCover
+          ? { kind: 'cover' }
+          : opts.includeToc !== false
+            ? { kind: 'toc' }
+            : { kind: 'puzzle', index: 0, side: 'front' },
+      );
+      if (toastText) {
+        setToast(toastText);
+        setTimeout(() => setToast(null), 2600);
+      }
+    }
+  }, []);
+
+  // Load saved favorites/packs from localStorage and check ?pack= share URL on mount
+  useEffect(() => {
+    setSavedPacks(loadSavedPacks());
+    const params = new URLSearchParams(window.location.search);
+    const rawPack = params.get('pack');
+    if (rawPack) {
+      const decoded = decodeSharePack(rawPack);
+      if (decoded) {
+        applySharePayload(decoded, STRINGS[decoded.kind === 'booklet' && decoded.booklet ? decoded.booklet.options.lang : decoded.single?.lang || 'en'].loadedShareToast);
+      }
+    }
+  }, [applySharePayload]);
+
+  // Auto-switch between age-appropriate types and keep valid shape ids
   const handleAgeChange = (nextAge: AgeGroup) => {
     setAgeGroup(nextAge);
     if (nextAge === 'kids' && puzzleType === 'crossword') {
       setPuzzleType('maze');
+    } else if (nextAge === 'adults' && KIDS_ONLY_TYPES.has(puzzleType)) {
+      setPuzzleType('crossword');
     }
     const nextShapes = getDotShapes(nextAge);
     setShapeId(nextShapes[0].id);
@@ -206,7 +366,11 @@ export function StudioApp() {
   };
 
   const effectiveType: PuzzleType =
-    ageGroup === 'kids' && puzzleType === 'crossword' ? 'maze' : puzzleType;
+    ageGroup === 'kids' && puzzleType === 'crossword'
+      ? 'maze'
+      : ageGroup === 'adults' && KIDS_ONLY_TYPES.has(puzzleType)
+        ? 'crossword'
+        : puzzleType;
 
   // Live generated single puzzle (deterministic for current seed & controls)
   const currentPuzzle = useMemo<AnyPuzzle>(() => {
@@ -227,6 +391,9 @@ export function StudioApp() {
       numberingStyle,
       kidsDotLevel,
       showKidsGuide,
+      tracingCategory,
+      spotSceneId,
+      countColorMode,
     });
   }, [
     effectiveType,
@@ -245,6 +412,9 @@ export function StudioApp() {
     numberingStyle,
     kidsDotLevel,
     showKidsGuide,
+    tracingCategory,
+    spotSceneId,
+    countColorMode,
   ]);
 
   const currentSheetHtml = useMemo(() => {
@@ -256,38 +426,31 @@ export function StudioApp() {
       includeCover,
       coverTitle,
       coverSubtitle,
+      coverDedication,
+      includeToc,
+      showPageNumbers,
       layoutMode,
       lang,
       ageGroup,
       usePersianDigits,
     }),
-    [includeCover, coverTitle, coverSubtitle, layoutMode, lang, ageGroup, usePersianDigits],
+    [
+      includeCover,
+      coverTitle,
+      coverSubtitle,
+      coverDedication,
+      includeToc,
+      showPageNumbers,
+      layoutMode,
+      lang,
+      ageGroup,
+      usePersianDigits,
+    ],
   );
 
-  const bookletPages = useMemo<BookletSelection[]>(() => {
-    if (bookletPuzzles.length === 0) return [];
-    const pages: BookletSelection[] = [];
-    if (includeCover) {
-      pages.push({ kind: 'cover' });
-      if (layoutMode === 'duplex') {
-        pages.push({ kind: 'inside-cover' });
-      }
-    }
-    if (layoutMode === 'duplex') {
-      for (let i = 0; i < bookletPuzzles.length; i++) {
-        pages.push({ kind: 'puzzle', index: i, side: 'front' });
-        pages.push({ kind: 'puzzle', index: i, side: 'back' });
-      }
-    } else {
-      for (let i = 0; i < bookletPuzzles.length; i++) {
-        pages.push({ kind: 'puzzle', index: i, side: 'front' });
-      }
-      for (let i = 0; i < bookletPuzzles.length; i++) {
-        pages.push({ kind: 'puzzle', index: i, side: 'back' });
-      }
-    }
-    return pages;
-  }, [bookletPuzzles.length, includeCover, layoutMode]);
+  const bookletPages = useMemo(() => {
+    return buildBookletPagePlan(bookletPuzzles, bookletOptions);
+  }, [bookletPuzzles, bookletOptions]);
 
   const bookletPageCount = bookletPages.length;
 
@@ -315,9 +478,20 @@ export function StudioApp() {
     if (activeBookletSelection.kind === 'inside-cover') {
       return renderInsideCoverSheetHtml(bookletOptions);
     }
+    if (activeBookletSelection.kind === 'toc') {
+      return renderTocSheetHtml(bookletPuzzles, bookletOptions, bookletPages, activeBookletPageIdx + 1);
+    }
+    if (activeBookletSelection.kind === 'toc-back') {
+      return renderProgressBackSheetHtml(bookletOptions, bookletPuzzles.length, activeBookletPageIdx + 1);
+    }
     const target = bookletPuzzles[activeBookletSelection.index] || bookletPuzzles[0];
-    return renderPuzzleSheetHtml(target, activeBookletSelection.side, activeBookletPageIdx + 1);
-  }, [bookletPuzzles, activeBookletSelection, activeBookletPageIdx, bookletOptions]);
+    return renderPuzzleSheetHtml(
+      target,
+      activeBookletSelection.side,
+      activeBookletPageIdx + 1,
+      showPageNumbers,
+    );
+  }, [bookletPuzzles, activeBookletSelection, activeBookletPageIdx, bookletOptions, bookletPages, showPageNumbers]);
 
   const stepBookletPage = useCallback(
     (delta: -1 | 1) => {
@@ -369,7 +543,87 @@ export function StudioApp() {
       const curIdx = KIDS_ICON_PAIRS.indexOf(iconPairId);
       setIconPairId(KIDS_ICON_PAIRS[(curIdx + 1) % KIDS_ICON_PAIRS.length]);
     }
+    if (effectiveType === 'spot-difference') {
+      const scenes: SpotSceneId[] = ['park', 'ocean', 'space', 'farm'];
+      const curIdx = scenes.indexOf(spotSceneId);
+      setSpotSceneId(scenes[(curIdx + 1) % scenes.length]);
+    }
     setSeed(randomSeed());
+  };
+
+  const handleSaveCurrentFavorite = () => {
+    const info = getPuzzleDisplayTitle(currentPuzzle, lang);
+    const entry: SavedPack = {
+      id: `fav-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      version: 1,
+      kind: 'single',
+      name: info.title,
+      createdAt: Date.now(),
+      single: extractPuzzleRequest(currentPuzzle),
+    };
+    const next = [entry, ...savedPacks];
+    setSavedPacks(next);
+    saveSavedPacks(next);
+    showToast(t.savedToast);
+  };
+
+  const handleSaveCurrentBooklet = () => {
+    if (bookletPuzzles.length === 0) return;
+    const entry: SavedPack = {
+      id: `pack-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      version: 1,
+      kind: 'booklet',
+      name: coverTitle.trim() || `${t.modeBooklet} (${bookletPuzzles.length})`,
+      createdAt: Date.now(),
+      booklet: {
+        options: bookletOptions,
+        items: bookletPuzzles.map(extractPuzzleRequest),
+      },
+    };
+    const next = [entry, ...savedPacks];
+    setSavedPacks(next);
+    saveSavedPacks(next);
+    showToast(t.savedToast);
+  };
+
+  const copyPayloadLink = async (payload: SharePackPayload) => {
+    const encoded = encodeSharePack(payload);
+    const url = `${window.location.origin}${window.location.pathname}?pack=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy share link:', url);
+    }
+    showToast(t.linkCopiedToast);
+  };
+
+  const handleCopySingleLink = () => {
+    const info = getPuzzleDisplayTitle(currentPuzzle, lang);
+    void copyPayloadLink({
+      version: 1,
+      kind: 'single',
+      name: info.title,
+      single: extractPuzzleRequest(currentPuzzle),
+    });
+  };
+
+  const handleCopyBookletLink = () => {
+    if (bookletPuzzles.length === 0) return;
+    void copyPayloadLink({
+      version: 1,
+      kind: 'booklet',
+      name: coverTitle.trim() || t.modeBooklet,
+      booklet: {
+        options: bookletOptions,
+        items: bookletPuzzles.map(extractPuzzleRequest),
+      },
+    });
+  };
+
+  const handleDeleteSavedPack = (id: string) => {
+    const next = savedPacks.filter((p) => p.id !== id);
+    setSavedPacks(next);
+    saveSavedPacks(next);
   };
 
   const handleAddToBooklet = () => {
@@ -382,9 +636,19 @@ export function StudioApp() {
     let cw = 0;
     let mz = 0;
     let d2d = 0;
+    let tr = 0;
+    let sh = 0;
+    let sp = 0;
+    let cc = 0;
     if (ageGroup === 'kids') {
-      mz = Math.ceil(total / 2);
-      d2d = total - mz;
+      const counts = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < total; i++) counts[i % 6]++;
+      mz = counts[0];
+      d2d = counts[1];
+      tr = counts[2];
+      sh = counts[3];
+      sp = counts[4];
+      cc = counts[5];
     } else {
       cw = Math.floor(total / 3);
       mz = Math.floor(total / 3);
@@ -398,20 +662,34 @@ export function StudioApp() {
       crosswordCount: cw,
       mazeCount: mz,
       dotToDotCount: d2d,
+      tracingCount: tr,
+      shadowCount: sh,
+      spotCount: sp,
+      countColorCount: cc,
       kidsDotLevel,
       showKidsGuide,
       seed: randomSeed(),
       shuffle: shuffleOrder,
     });
     setBookletPuzzles(batch);
-    setBookletSelection(includeCover ? { kind: 'cover' } : { kind: 'puzzle', index: 0, side: 'front' });
+    setBookletSelection(
+      includeCover
+        ? { kind: 'cover' }
+        : includeToc
+          ? { kind: 'toc' }
+          : { kind: 'puzzle', index: 0, side: 'front' },
+    );
   };
 
   const handleBuildCustomBooklet = () => {
     const cw = ageGroup === 'adults' ? Math.max(0, customCrosswords) : 0;
     const mz = Math.max(0, customMazes);
     const d2d = Math.max(0, customDots);
-    if (cw + mz + d2d === 0) return;
+    const tr = ageGroup === 'kids' ? Math.max(0, customTracing) : 0;
+    const sh = ageGroup === 'kids' ? Math.max(0, customShadows) : 0;
+    const sp = ageGroup === 'kids' ? Math.max(0, customSpots) : 0;
+    const cc = ageGroup === 'kids' ? Math.max(0, customCountColor) : 0;
+    if (cw + mz + d2d + tr + sh + sp + cc === 0) return;
 
     const batch = generateBookletBatch({
       lang,
@@ -420,13 +698,23 @@ export function StudioApp() {
       crosswordCount: cw,
       mazeCount: mz,
       dotToDotCount: d2d,
+      tracingCount: tr,
+      shadowCount: sh,
+      spotCount: sp,
+      countColorCount: cc,
       kidsDotLevel,
       showKidsGuide,
       seed: randomSeed(),
       shuffle: shuffleOrder,
     });
     setBookletPuzzles(batch);
-    setBookletSelection(includeCover ? { kind: 'cover' } : { kind: 'puzzle', index: 0, side: 'front' });
+    setBookletSelection(
+      includeCover
+        ? { kind: 'cover' }
+        : includeToc
+          ? { kind: 'toc' }
+          : { kind: 'puzzle', index: 0, side: 'front' },
+    );
   };
 
   const handleRegenerateBookletItem = (idx: number) => {
@@ -462,7 +750,7 @@ export function StudioApp() {
         kidsMazeDifficulty: old.ageGroup === 'kids' ? (old.difficultyKey as Difficulty) : undefined,
         adultMazeDifficulty: old.ageGroup === 'adults' ? (old.difficultyKey as AdultMazeDifficulty) : undefined,
       });
-    } else {
+    } else if (old.kind === 'dot-to-dot') {
       const pool = getDotShapes(old.ageGroup);
       const otherIds = new Set(bookletPuzzles.filter((_, i) => i !== idx && _.kind === 'dot-to-dot').map((_) => (_.kind === 'dot-to-dot' ? _.shapeId : '')));
       const unused = pool.filter((s) => !otherIds.has(s.id));
@@ -481,6 +769,9 @@ export function StudioApp() {
         kidsDotLevel: old.kidsDotLevel,
         showKidsGuide: old.showKidsGuide,
       });
+    } else {
+      const req = extractPuzzleRequest(old);
+      replacement = generatePuzzle({ ...req, seed: nextSeed });
     }
     setBookletPuzzles((prev) => prev.map((item, i) => (i === idx ? replacement : item)));
   };
@@ -543,6 +834,10 @@ export function StudioApp() {
       ? [
           { value: 'maze' as PuzzleType, label: t.typeMaze },
           { value: 'dot-to-dot' as PuzzleType, label: t.typeDotToDot },
+          { value: 'tracing' as PuzzleType, label: t.typeTracing },
+          { value: 'shadow-matching' as PuzzleType, label: t.typeShadowMatching },
+          { value: 'spot-difference' as PuzzleType, label: t.typeSpotDifference },
+          { value: 'count-color' as PuzzleType, label: t.typeCountColor },
         ]
       : [
           { value: 'crossword' as PuzzleType, label: t.typeCrossword },
@@ -559,7 +854,9 @@ export function StudioApp() {
         )
       : currentPuzzle.kind === 'dot-to-dot'
         ? t.dotStats(currentPuzzle.totalDots)
-        : currentPuzzle.difficultyLabel;
+        : currentPuzzle.kind === 'maze'
+          ? currentPuzzle.difficultyLabel
+          : getPuzzleDisplayTitle(currentPuzzle, lang).subtitle;
 
   const fontClass = lang === 'fa' ? 'font-fa' : 'font-en';
 
@@ -618,6 +915,20 @@ export function StudioApp() {
               { value: 'fa', label: 'فارسی' },
             ]}
           />
+
+          <button
+            type="button"
+            onClick={() => setSavedDrawerOpen(true)}
+            className="studio-transition h-8 px-2.5 rounded-lg border border-[#CBD5E1] bg-white hover:border-[#1D4ED8] hover:text-[#1D4ED8] text-[#111827] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Bookmark className="w-3.5 h-3.5" />
+            <span>{t.savedPacksBtn}</span>
+            {savedPacks.length > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-bold tabular-nums">
+                {formatNumber(savedPacks.length, lang, usePersianDigits)}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
@@ -641,19 +952,47 @@ export function StudioApp() {
             </div>
 
             <div>
-              <SegmentedControl<PuzzleType>
-                ariaLabel="Puzzle Type"
-                value={effectiveType}
-                onChange={(next) => {
-                  setPuzzleType(next);
-                  setSide('front');
-                  setStageView('front');
-                }}
-                fullWidth
-                options={puzzleTypeOptions}
-              />
+              {ageGroup === 'kids' ? (
+                <div role="tablist" aria-label="Puzzle Type" className="grid grid-cols-2 gap-1.5">
+                  {puzzleTypeOptions.map((opt) => {
+                    const active = effectiveType === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setPuzzleType(opt.value);
+                          setSide('front');
+                          setStageView('front');
+                        }}
+                        className={`studio-transition h-9 rounded-lg border px-2 text-[12.5px] font-semibold cursor-pointer truncate ${
+                          active
+                            ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
+                            : 'bg-white border-[#CBD5E1] text-[#111827] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <SegmentedControl<PuzzleType>
+                  ariaLabel="Puzzle Type"
+                  value={effectiveType}
+                  onChange={(next) => {
+                    setPuzzleType(next);
+                    setSide('front');
+                    setStageView('front');
+                  }}
+                  fullWidth
+                  options={puzzleTypeOptions}
+                />
+              )}
               {ageGroup === 'kids' && (
-                <p className="mt-2.5 text-[13px] leading-relaxed text-[#4B5563]">
+                <p className="mt-2.5 text-[12.5px] leading-relaxed text-[#4B5563]">
                   {t.kidsCrosswordHint}
                 </p>
               )}
@@ -950,6 +1289,63 @@ export function StudioApp() {
               </div>
             )}
 
+            {effectiveType === 'tracing' && ageGroup === 'kids' && (
+              <div className="flex flex-col gap-2">
+                <span className="text-[13px] font-semibold text-[#374151]">
+                  {t.tracingCategoryLabel}
+                </span>
+                <SegmentedControl<TracingCategory>
+                  ariaLabel={t.tracingCategoryLabel}
+                  value={tracingCategory}
+                  onChange={setTracingCategory}
+                  fullWidth
+                  compact
+                  options={[
+                    { value: 'letters', label: t.tracingLetters },
+                    { value: 'numbers', label: t.tracingNumbers },
+                    { value: 'shapes', label: t.tracingShapes },
+                  ]}
+                />
+              </div>
+            )}
+
+            {effectiveType === 'spot-difference' && ageGroup === 'kids' && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-semibold text-[#374151]">
+                  {t.spotSceneLabel}
+                </span>
+                <select
+                  value={spotSceneId}
+                  onChange={(e) => setSpotSceneId(e.target.value as SpotSceneId)}
+                  className="h-10 rounded-lg border border-[#CBD5E1] bg-white px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#1D4ED8]"
+                >
+                  <option value="park">{t.scenePark}</option>
+                  <option value="ocean">{t.sceneOcean}</option>
+                  <option value="space">{t.sceneSpace}</option>
+                  <option value="farm">{t.sceneFarm}</option>
+                </select>
+              </label>
+            )}
+
+            {effectiveType === 'count-color' && ageGroup === 'kids' && (
+              <div className="flex flex-col gap-2">
+                <span className="text-[13px] font-semibold text-[#374151]">
+                  {t.countColorModeLabel}
+                </span>
+                <SegmentedControl<CountColorMode>
+                  ariaLabel={t.countColorModeLabel}
+                  value={countColorMode}
+                  onChange={setCountColorMode}
+                  fullWidth
+                  compact
+                  options={[
+                    { value: 'count', label: t.modeCount },
+                    { value: 'cut-paste', label: t.modeCutPaste },
+                  ]}
+                />
+              </div>
+            )}
+
             {/* Persian numerals option when FA active */}
             {lang === 'fa' && (
               <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
@@ -985,6 +1381,25 @@ export function StudioApp() {
                 >
                   <FilePlus2 className="w-3.5 h-3.5" />
                   <span>{t.addToBooklet}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveCurrentFavorite}
+                  className="studio-transition h-9 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#374151] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span className="truncate">{t.saveFavoriteBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySingleLink}
+                  className="studio-transition h-9 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#374151] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="truncate">{t.copyShareLinkBtn}</span>
                 </button>
               </div>
 
@@ -1181,6 +1596,54 @@ export function StudioApp() {
                     className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
                   />
                 </label>
+                {ageGroup === 'kids' && (
+                  <>
+                    <label className="flex items-center justify-between text-[14px]">
+                      <span className="text-[#374151]">{t.countTracing}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        value={customTracing}
+                        onChange={(e) => setCustomTracing(Math.max(0, Number(e.target.value)))}
+                        className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between text-[14px]">
+                      <span className="text-[#374151]">{t.countShadows}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        value={customShadows}
+                        onChange={(e) => setCustomShadows(Math.max(0, Number(e.target.value)))}
+                        className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between text-[14px]">
+                      <span className="text-[#374151]">{t.countSpots}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        value={customSpots}
+                        onChange={(e) => setCustomSpots(Math.max(0, Number(e.target.value)))}
+                        className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                      />
+                    </label>
+                    <label className="flex items-center justify-between text-[14px]">
+                      <span className="text-[#374151]">{t.countCountColor}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={10}
+                        value={customCountColor}
+                        onChange={(e) => setCustomCountColor(Math.max(0, Number(e.target.value)))}
+                        className="w-20 h-9 rounded-md border border-[#CBD5E1] px-2.5 text-center tabular-nums"
+                      />
+                    </label>
+                  </>
+                )}
               </div>
               <label className="flex items-center justify-between gap-3 cursor-pointer">
                 <span className="text-[13px] font-medium text-[#374151]">
@@ -1241,8 +1704,40 @@ export function StudioApp() {
                       className="h-9 rounded-md border border-[#CBD5E1] px-2.5 text-[14px]"
                     />
                   </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[13px] font-medium text-[#374151]">
+                      {t.coverDedicationLabel}
+                    </span>
+                    <input
+                      type="text"
+                      value={coverDedication}
+                      placeholder={t.coverDedicationPlaceholder}
+                      onChange={(e) => setCoverDedication(e.target.value)}
+                      className="h-9 rounded-md border border-[#CBD5E1] px-2.5 text-[14px]"
+                    />
+                  </label>
                 </>
               )}
+
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[13.5px] text-[#374151]">{t.includeTocLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={includeToc}
+                  onChange={(e) => setIncludeToc(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[13.5px] text-[#374151]">{t.showPageNumbersLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={showPageNumbers}
+                  onChange={(e) => setShowPageNumbers(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium text-[#374151]">{t.layoutModeLabel}</span>
@@ -1270,6 +1765,26 @@ export function StudioApp() {
                   )}
                 </p>
               )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={bookletPuzzles.length === 0}
+                  onClick={handleSaveCurrentBooklet}
+                  className="studio-transition h-9 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-45 text-[#374151] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Bookmark className="w-3.5 h-3.5" />
+                  <span className="truncate">{t.savePackBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={bookletPuzzles.length === 0}
+                  onClick={handleCopyBookletLink}
+                  className="studio-transition h-9 rounded-lg border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] disabled:opacity-45 text-[#374151] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="truncate">{t.copyShareLinkBtn}</span>
+                </button>
+              </div>
               <button
                 type="button"
                 disabled={bookletPuzzles.length === 0 || isExporting}
@@ -1292,6 +1807,9 @@ export function StudioApp() {
               </button>
               {errorMsg && (
                 <p className="text-[13px] text-[#B91C1C] font-medium">{errorMsg}</p>
+              )}
+              {toast && (
+                <p className="text-[13px] text-[#15803D] font-semibold text-center">{toast}</p>
               )}
             </div>
           </aside>
@@ -1330,7 +1848,11 @@ export function StudioApp() {
                       <span className="text-[14px] font-bold text-[#111827]">
                         {activeBookletSelection.kind === 'cover'
                           ? t.coverPreview
-                          : t.insideCoverPreview}
+                          : activeBookletSelection.kind === 'inside-cover'
+                            ? t.insideCoverPreview
+                            : activeBookletSelection.kind === 'toc'
+                              ? t.tocPreview
+                              : t.tocBackPreview}
                       </span>
                     )}
                   </div>
@@ -1468,6 +1990,37 @@ export function StudioApp() {
                   </>
                 )}
 
+                {includeToc && bookletPuzzles.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setBookletSelection({ kind: 'toc' })}
+                      className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                        activeBookletSelection.kind === 'toc' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <div className="text-[13px] font-semibold text-[#111827]">
+                        {t.tocPreview}
+                      </div>
+                    </button>
+                    {layoutMode === 'duplex' && (
+                      <button
+                        type="button"
+                        onClick={() => setBookletSelection({ kind: 'toc-back' })}
+                        className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                          activeBookletSelection.kind === 'toc-back'
+                            ? 'bg-[#EFF6FF]'
+                            : 'hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="text-[13px] font-medium text-[#374151]">
+                          {t.tocBackPreview}
+                        </div>
+                      </button>
+                    )}
+                  </>
+                )}
+
                 {bookletPuzzles.map((p, idx) => {
                   const info = getPuzzleDisplayTitle(p, lang);
                   const active =
@@ -1537,6 +2090,93 @@ export function StudioApp() {
             </aside>
           </div>
         </main>
+      )}
+
+      {/* Saved Favorites & Packs Drawer */}
+      {savedDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/30"
+          onClick={() => setSavedDrawerOpen(false)}
+        >
+          <aside
+            role="dialog"
+            aria-label={t.savedDrawerTitle}
+            className="w-full max-w-[380px] h-full bg-white border-s border-[#E2E8F0] shadow-xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+              <h2 className="text-[16px] font-bold text-[#111827]">{t.savedDrawerTitle}</h2>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setSavedDrawerOpen(false)}
+                className="p-1.5 rounded-md text-[#475569] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
+              {savedPacks.length === 0 ? (
+                <p className="p-6 text-[13.5px] leading-relaxed text-[#475569] text-center">
+                  {t.emptySavedText}
+                </p>
+              ) : (
+                savedPacks.map((pack) => (
+                  <div key={pack.id} className="p-4 flex flex-col gap-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[14px] font-bold text-[#111827] truncate">
+                          {pack.name}
+                        </div>
+                        <div className="text-[12px] text-[#64748B] tabular-nums">
+                          {pack.kind === 'booklet' ? t.savedBookletBadge : t.savedSingleBadge}
+                          {pack.kind === 'booklet' && pack.booklet
+                            ? ` · ${formatNumber(pack.booklet.items.length, lang, usePersianDigits)}`
+                            : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          applySharePayload(pack);
+                          setSavedDrawerOpen(false);
+                        }}
+                        className="studio-transition flex-1 h-8 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[12.5px] font-semibold cursor-pointer"
+                      >
+                        {t.loadPackBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void copyPayloadLink({
+                            version: 1,
+                            kind: pack.kind,
+                            name: pack.name,
+                            single: pack.single,
+                            booklet: pack.booklet,
+                          })
+                        }
+                        className="studio-transition h-8 px-2.5 rounded-md border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#374151] text-[12.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t.deletePackBtn}
+                        onClick={() => handleDeleteSavedPack(pack.id)}
+                        className="studio-transition h-8 px-2.5 rounded-md border border-[#CBD5E1] bg-white hover:border-[#DC2626] hover:text-[#DC2626] text-[#475569] inline-flex items-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </aside>
+        </div>
       )}
     </div>
   );

@@ -2,24 +2,45 @@ import type {
   AdultMazeDifficulty,
   AgeGroup,
   AnyPuzzle,
+  CountColorMode,
   Difficulty,
   KidsDotLevel,
   Language,
   MazeGeometry,
+  PuzzleType,
   SinglePuzzleRequest,
+  SpotSceneId,
+  TracingCategory,
 } from '@/lib/types';
 import { getCrosswordThemes, getDotShapes } from '@/lib/data/registry';
 import { generateCrossword } from '@/lib/engines/crosswordEngine';
 import { generateMaze } from '@/lib/engines/mazeEngine';
 import { generateDotToDot } from '@/lib/engines/dotToDotEngine';
+import {
+  generateCountColor,
+  generateShadowMatching,
+  generateSpotDifference,
+  generateTracing,
+} from '@/lib/engines/kidsActivitiesEngine';
 import { createRng, seededShuffle } from '@/lib/engines/prng';
+
+const KIDS_ONLY_TYPES: Set<PuzzleType> = new Set([
+  'tracing',
+  'shadow-matching',
+  'spot-difference',
+  'count-color',
+]);
 
 export function generatePuzzle(
   req: SinglePuzzleRequest,
   excludeWords?: Set<string>,
 ): AnyPuzzle {
-  const effectiveType =
-    req.ageGroup === 'kids' && req.type === 'crossword' ? 'maze' : req.type;
+  let effectiveType: PuzzleType = req.type;
+  if (req.ageGroup === 'kids' && effectiveType === 'crossword') {
+    effectiveType = 'maze';
+  } else if (req.ageGroup === 'adults' && KIDS_ONLY_TYPES.has(effectiveType)) {
+    effectiveType = 'dot-to-dot';
+  }
 
   if (effectiveType === 'crossword') {
     return generateCrossword({
@@ -46,6 +67,41 @@ export function generatePuzzle(
     });
   }
 
+  if (effectiveType === 'tracing') {
+    return generateTracing({
+      lang: req.lang,
+      seed: req.seed,
+      category: req.tracingCategory || 'letters',
+      usePersianDigits: req.usePersianDigits,
+    });
+  }
+
+  if (effectiveType === 'shadow-matching') {
+    return generateShadowMatching({
+      lang: req.lang,
+      seed: req.seed,
+      usePersianDigits: req.usePersianDigits,
+    });
+  }
+
+  if (effectiveType === 'spot-difference') {
+    return generateSpotDifference({
+      lang: req.lang,
+      seed: req.seed,
+      sceneId: req.spotSceneId,
+      usePersianDigits: req.usePersianDigits,
+    });
+  }
+
+  if (effectiveType === 'count-color') {
+    return generateCountColor({
+      lang: req.lang,
+      seed: req.seed,
+      mode: req.countColorMode || 'count',
+      usePersianDigits: req.usePersianDigits,
+    });
+  }
+
   return generateDotToDot({
     lang: req.lang,
     ageGroup: req.ageGroup,
@@ -67,6 +123,10 @@ export interface BookletBatchSpec {
   crosswordCount: number; // ignored for kids
   mazeCount: number;
   dotToDotCount: number;
+  tracingCount?: number;
+  shadowCount?: number;
+  spotCount?: number;
+  countColorCount?: number;
   kidsDotLevel?: KidsDotLevel;
   showKidsGuide?: boolean;
   seed: number;
@@ -151,6 +211,59 @@ export function generateBookletBatch(spec: BookletBatchSpec): AnyPuzzle[] {
           showAdultHints: spec.ageGroup === 'kids',
           kidsDotLevel: spec.ageGroup === 'kids' ? spec.kidsDotLevel || 'normal' : undefined,
           showKidsGuide: spec.ageGroup === 'kids' ? (spec.showKidsGuide ?? true) : false,
+          usePersianDigits: spec.usePersianDigits,
+        }),
+      );
+    }
+  }
+
+  // 4. Kids 4-5 Activity Variety
+  if (spec.ageGroup === 'kids') {
+    const tracingCount = spec.tracingCount || 0;
+    const tracingCats: TracingCategory[] = ['letters', 'numbers', 'shapes'];
+    for (let i = 0; i < tracingCount; i++) {
+      puzzles.push(
+        generateTracing({
+          lang: spec.lang,
+          seed: nextSeed(),
+          category: tracingCats[i % tracingCats.length],
+          usePersianDigits: spec.usePersianDigits,
+        }),
+      );
+    }
+
+    const shadowCount = spec.shadowCount || 0;
+    for (let i = 0; i < shadowCount; i++) {
+      puzzles.push(
+        generateShadowMatching({
+          lang: spec.lang,
+          seed: nextSeed(),
+          usePersianDigits: spec.usePersianDigits,
+        }),
+      );
+    }
+
+    const spotCount = spec.spotCount || 0;
+    const spotScenes: SpotSceneId[] = seededShuffle(['park', 'ocean', 'space', 'farm'], rng);
+    for (let i = 0; i < spotCount; i++) {
+      puzzles.push(
+        generateSpotDifference({
+          lang: spec.lang,
+          seed: nextSeed(),
+          sceneId: spotScenes[i % spotScenes.length],
+          usePersianDigits: spec.usePersianDigits,
+        }),
+      );
+    }
+
+    const ccCount = spec.countColorCount || 0;
+    const ccModes: CountColorMode[] = ['count', 'cut-paste'];
+    for (let i = 0; i < ccCount; i++) {
+      puzzles.push(
+        generateCountColor({
+          lang: spec.lang,
+          seed: nextSeed(),
+          mode: ccModes[i % ccModes.length],
           usePersianDigits: spec.usePersianDigits,
         }),
       );
