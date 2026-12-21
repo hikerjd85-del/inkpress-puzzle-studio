@@ -346,6 +346,7 @@ export interface BookletOptions {
   coverDedication?: string;
   includeToc?: boolean;
   showPageNumbers?: boolean;
+  dropFirstPage?: boolean;
   layoutMode: BookletLayoutMode;
   lang: Language;
   ageGroup: AgeGroup;

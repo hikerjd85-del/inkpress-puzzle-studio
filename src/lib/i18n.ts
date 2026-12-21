@@ -106,6 +106,7 @@ export interface StudioStrings {
   coverDedicationPlaceholder: string;
   includeTocLabel: string;
   showPageNumbersLabel: string;
+  dropFirstPageLabel: string;
   layoutModeLabel: string;
   layoutDuplex: string;
   layoutEnd: string;
@@ -250,6 +251,7 @@ export const STRINGS: Record<Language, StudioStrings> = {
     coverDedicationPlaceholder: 'e.g. Made with love for Maya',
     includeTocLabel: 'Table of Contents & checklist',
     showPageNumbersLabel: 'Show page numbers',
+    dropFirstPageLabel: 'Drop first page',
     layoutModeLabel: 'Page Pairing',
     layoutDuplex: 'Duplex (Front / Back)',
     layoutEnd: 'Answers at End',
@@ -393,6 +395,7 @@ export const STRINGS: Record<Language, StudioStrings> = {
     coverDedicationPlaceholder: 'مثلاً با عشق برای...',
     includeTocLabel: 'فهرست و چک‌لیست پیشرفت',
     showPageNumbersLabel: 'شماره‌گذاری صفحات',
+    dropFirstPageLabel: 'حذف صفحه اول',
     layoutModeLabel: 'چیدمان صفحات',
     layoutDuplex: 'دوطرفه (رو و پشت)',
     layoutEnd: 'پاسخ‌ها در انتها',

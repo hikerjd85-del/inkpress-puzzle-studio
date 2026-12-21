@@ -65,6 +65,13 @@ export function buildBookletPagePlan(
     }
   }
 
+  if (options.dropFirstPage && plan.length > 1) {
+    plan.shift();
+    for (let i = 0; i < plan.length; i++) {
+      plan[i].pageNum = i + 1;
+    }
+  }
+
   return plan;
 }
 

@@ -167,6 +167,25 @@ for (const includeCover of [false, true]) {
 }
 console.log('  OK booklet duplex parity across all cover/TOC combos');
 
+const fullOpts: BookletOptions = {
+  includeCover: true,
+  coverTitle: 'Maya Fun Book',
+  coverSubtitle: 'Activities',
+  coverDedication: 'Made with love for Maya',
+  includeToc: true,
+  showPageNumbers: true,
+  layoutMode: 'duplex',
+  lang: 'en',
+  ageGroup: 'kids',
+  usePersianDigits: false,
+};
+const fullPlan = buildBookletPagePlan(sampleBatch, fullOpts);
+const droppedPlan = buildBookletPagePlan(sampleBatch, { ...fullOpts, dropFirstPage: true });
+assert(droppedPlan.length === fullPlan.length - 1, `Expected dropped plan length ${fullPlan.length - 1}, got ${droppedPlan.length}`);
+assert(droppedPlan[0].kind === 'inside-cover', `Expected first dropped page to be inside-cover, got ${droppedPlan[0].kind}`);
+assert(droppedPlan.every((e, i) => e.pageNum === i + 1), 'Expected dropped plan pages to be renumbered 1..N');
+console.log(`  OK dropFirstPage: ${fullPlan.length} -> ${droppedPlan.length} pages, starts on ${droppedPlan[0].kind}, renumbered 1..${droppedPlan.length}`);
+
 const shareOpts: BookletOptions = {
   includeCover: true,
   coverTitle: 'Maya Fun Book',

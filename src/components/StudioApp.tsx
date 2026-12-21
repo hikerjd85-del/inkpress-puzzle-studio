@@ -214,6 +214,7 @@ export function StudioApp() {
   const [includeCover, setIncludeCover] = useState(true);
   const [includeToc, setIncludeToc] = useState(true);
   const [showPageNumbers, setShowPageNumbers] = useState(true);
+  const [dropFirstPage, setDropFirstPage] = useState(false);
   const [coverTitle, setCoverTitle] = useState(STRINGS.en.defaultCoverTitleAdults);
   const [coverSubtitle, setCoverSubtitle] = useState(STRINGS.en.defaultCoverSubAdults);
   const [coverDedication, setCoverDedication] = useState('');
@@ -304,6 +305,7 @@ export function StudioApp() {
       setIncludeCover(opts.includeCover);
       setIncludeToc(opts.includeToc !== false);
       setShowPageNumbers(opts.showPageNumbers !== false);
+      setDropFirstPage(Boolean(opts.dropFirstPage));
       setCoverTitle(opts.coverTitle);
       setCoverSubtitle(opts.coverSubtitle);
       setCoverDedication(opts.coverDedication || '');
@@ -429,6 +431,7 @@ export function StudioApp() {
       coverDedication,
       includeToc,
       showPageNumbers,
+      dropFirstPage,
       layoutMode,
       lang,
       ageGroup,
@@ -441,6 +444,7 @@ export function StudioApp() {
       coverDedication,
       includeToc,
       showPageNumbers,
+      dropFirstPage,
       layoutMode,
       lang,
       ageGroup,
@@ -1739,6 +1743,16 @@ export function StudioApp() {
                 />
               </label>
 
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[13.5px] text-[#374151]">{t.dropFirstPageLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={dropFirstPage}
+                  onChange={(e) => setDropFirstPage(e.target.checked)}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
+
               <div className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium text-[#374151]">{t.layoutModeLabel}</span>
                 <SegmentedControl<BookletLayoutMode>
@@ -1822,23 +1836,47 @@ export function StudioApp() {
                   <div className="flex items-center gap-3">
                     {activeBookletSelection.kind === 'puzzle' ? (
                       <>
-                        <SegmentedControl<PreviewSide>
-                          ariaLabel="Booklet sheet side"
-                          value={activeBookletSelection.side}
-                          onChange={(nextSide) =>
-                            setBookletSelection({ ...activeBookletSelection, side: nextSide })
+                        {(() => {
+                          const hasFront = bookletPages.some(
+                            (p) =>
+                              p.kind === 'puzzle' &&
+                              p.index === activeBookletSelection.index &&
+                              p.side === 'front',
+                          );
+                          const hasBack = bookletPages.some(
+                            (p) =>
+                              p.kind === 'puzzle' &&
+                              p.index === activeBookletSelection.index &&
+                              p.side === 'back',
+                          );
+                          const sideOpts: Array<{ value: PreviewSide; label: string }> = [];
+                          if (hasFront) {
+                            sideOpts.push({ value: 'front', label: t.frontPuzzle });
                           }
-                          options={[
-                            { value: 'front', label: t.frontPuzzle },
-                            {
+                          if (hasBack) {
+                            sideOpts.push({
                               value: 'back',
                               label:
                                 bookletPuzzles[activeBookletSelection.index]?.kind === 'dot-to-dot'
                                   ? t.backColoring
                                   : t.backSolution,
-                            },
-                          ]}
-                        />
+                            });
+                          }
+                          return sideOpts.length > 1 ? (
+                            <SegmentedControl<PreviewSide>
+                              ariaLabel="Booklet sheet side"
+                              value={activeBookletSelection.side}
+                              onChange={(nextSide) =>
+                                setBookletSelection({ ...activeBookletSelection, side: nextSide })
+                              }
+                              options={sideOpts}
+                            />
+                          ) : (
+                            <span className="text-[14px] font-bold text-[#111827]">
+                              {sideOpts[0]?.label}
+                            </span>
+                          );
+                        })()}
                         <span className="text-[13px] font-medium text-[#4B5563] tabular-nums hidden sm:inline">
                           #{formatNumber(activeBookletSelection.index + 1, lang, usePersianDigits)} /{' '}
                           {formatNumber(bookletPuzzles.length, lang, usePersianDigits)}
@@ -1958,73 +1996,74 @@ export function StudioApp() {
               </div>
 
               <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
-                {includeCover && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setBookletSelection({ kind: 'cover' })}
-                      className={`w-full px-4 py-3 text-start studio-transition cursor-pointer ${
-                        activeBookletSelection.kind === 'cover' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
-                      }`}
-                    >
-                      <div className="text-[14px] font-semibold text-[#111827]">
-                        {t.coverPreview}
-                      </div>
-                      <div className="text-[13px] text-[#4B5563] truncate">{coverTitle}</div>
-                    </button>
-                    {layoutMode === 'duplex' && (
-                      <button
-                        type="button"
-                        onClick={() => setBookletSelection({ kind: 'inside-cover' })}
-                        className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
-                          activeBookletSelection.kind === 'inside-cover'
-                            ? 'bg-[#EFF6FF]'
-                            : 'hover:bg-[#F8FAFC]'
-                        }`}
-                      >
-                        <div className="text-[13px] font-medium text-[#374151]">
-                          {t.insideCoverPreview}
-                        </div>
-                      </button>
-                    )}
-                  </>
+                {bookletPages.some((p) => p.kind === 'cover') && (
+                  <button
+                    type="button"
+                    onClick={() => setBookletSelection({ kind: 'cover' })}
+                    className={`w-full px-4 py-3 text-start studio-transition cursor-pointer ${
+                      activeBookletSelection.kind === 'cover' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="text-[14px] font-semibold text-[#111827]">
+                      {t.coverPreview}
+                    </div>
+                    <div className="text-[13px] text-[#4B5563] truncate">{coverTitle}</div>
+                  </button>
+                )}
+                {bookletPages.some((p) => p.kind === 'inside-cover') && (
+                  <button
+                    type="button"
+                    onClick={() => setBookletSelection({ kind: 'inside-cover' })}
+                    className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                      activeBookletSelection.kind === 'inside-cover'
+                        ? 'bg-[#EFF6FF]'
+                        : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="text-[13px] font-medium text-[#374151]">
+                      {t.insideCoverPreview}
+                    </div>
+                  </button>
                 )}
 
-                {includeToc && bookletPuzzles.length > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setBookletSelection({ kind: 'toc' })}
-                      className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
-                        activeBookletSelection.kind === 'toc' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
-                      }`}
-                    >
-                      <div className="text-[13px] font-semibold text-[#111827]">
-                        {t.tocPreview}
-                      </div>
-                    </button>
-                    {layoutMode === 'duplex' && (
-                      <button
-                        type="button"
-                        onClick={() => setBookletSelection({ kind: 'toc-back' })}
-                        className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
-                          activeBookletSelection.kind === 'toc-back'
-                            ? 'bg-[#EFF6FF]'
-                            : 'hover:bg-[#F8FAFC]'
-                        }`}
-                      >
-                        <div className="text-[13px] font-medium text-[#374151]">
-                          {t.tocBackPreview}
-                        </div>
-                      </button>
-                    )}
-                  </>
+                {bookletPages.some((p) => p.kind === 'toc') && (
+                  <button
+                    type="button"
+                    onClick={() => setBookletSelection({ kind: 'toc' })}
+                    className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                      activeBookletSelection.kind === 'toc' ? 'bg-[#EFF6FF]' : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="text-[13px] font-semibold text-[#111827]">
+                      {t.tocPreview}
+                    </div>
+                  </button>
+                )}
+                {bookletPages.some((p) => p.kind === 'toc-back') && (
+                  <button
+                    type="button"
+                    onClick={() => setBookletSelection({ kind: 'toc-back' })}
+                    className={`w-full px-4 py-2.5 text-start studio-transition cursor-pointer ${
+                      activeBookletSelection.kind === 'toc-back'
+                        ? 'bg-[#EFF6FF]'
+                        : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="text-[13px] font-medium text-[#374151]">
+                      {t.tocBackPreview}
+                    </div>
+                  </button>
                 )}
 
                 {bookletPuzzles.map((p, idx) => {
                   const info = getPuzzleDisplayTitle(p, lang);
                   const active =
                     activeBookletSelection.kind === 'puzzle' && activeBookletSelection.index === idx;
+                  const preferredSide: PreviewSide = bookletPages.some(
+                    (pg) => pg.kind === 'puzzle' && pg.index === idx && pg.side === 'front',
+                  )
+                    ? 'front'
+                    : 'back';
                   return (
                     <div
                       key={`${p.id}-${idx}`}
@@ -2035,7 +2074,7 @@ export function StudioApp() {
                       <button
                         type="button"
                         onClick={() =>
-                          setBookletSelection({ kind: 'puzzle', index: idx, side: 'front' })
+                          setBookletSelection({ kind: 'puzzle', index: idx, side: preferredSide })
                         }
                         className="flex-1 min-w-0 text-start cursor-pointer"
                       >
