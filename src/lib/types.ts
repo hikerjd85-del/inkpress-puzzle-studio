@@ -1,3 +1,5 @@
+import type { PersonalBookRequest } from '@/lib/engines/personalBook';
+
 export type Language = 'en' | 'fa';
 export type AgeGroup = 'kids' | 'adults';
 export type PuzzleType =
@@ -348,6 +350,8 @@ export interface BookletOptions {
   showPageNumbers?: boolean;
   dropFirstPage?: boolean;
   layoutMode: BookletLayoutMode;
+  /** false prints one page per puzzle, with no solution, coloring or practice backs. */
+  includeAnswers?: boolean;
   lang: Language;
   ageGroup: AgeGroup;
   usePersianDigits: boolean;
@@ -367,8 +371,9 @@ export interface SavedPack {
 }
 
 export interface ExportPdfRequest {
-  mode: 'single' | 'booklet';
+  mode: 'single' | 'booklet' | 'personal';
   filename?: string;
+  personal?: PersonalBookRequest;
   puzzle?: AnyPuzzle;
   puzzles?: AnyPuzzle[];
   booklet?: BookletOptions;

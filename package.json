@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "verify:engines": "tsx scripts/verify-engines.ts"
+    "verify:engines": "tsx scripts/verify-engines.ts",
+    "verify:book": "tsx scripts/verify-personal-book.ts"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.2.8",

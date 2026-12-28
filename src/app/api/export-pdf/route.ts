@@ -8,6 +8,8 @@ import {
   buildStandalonePrintDocument,
   renderPuzzleSheetHtml,
 } from '@/lib/render/letterPageHtml';
+import { buildPersonalBook, normalizeBookRequest } from '@/lib/engines/personalBook';
+import { renderPersonalBookSheets } from '@/lib/render/personalBookHtml';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -61,6 +63,14 @@ export async function POST(req: NextRequest) {
       sheets = buildBookletSheets(body.puzzles, body.booklet);
       title = body.booklet.coverTitle || 'InkPress Booklet';
       filename = safePdfFilename(body.filename, 'inkpress-booklet');
+    } else if (body.mode === 'personal') {
+      const request = normalizeBookRequest(body.personal);
+      if (!request) {
+        return NextResponse.json({ error: 'Invalid personal book details.' }, { status: 400 });
+      }
+      sheets = renderPersonalBookSheets(buildPersonalBook(request));
+      title = request.nameEn || request.nameFa;
+      filename = safePdfFilename(body.filename, 'my-book');
     } else {
       return NextResponse.json(
         { error: 'Invalid PDF export payload.' },

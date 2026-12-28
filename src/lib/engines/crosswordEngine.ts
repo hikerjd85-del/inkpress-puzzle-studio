@@ -190,11 +190,12 @@ function attemptLayout(
   const used = new Set<string>();
 
   // Sort loosely with randomness, favoring medium/longer anchor words first
-  const pool = seededShuffle(candidates, rng).sort((a, b) => {
-    const scoreA = a.chars.length + rng() * 3.5;
-    const scoreB = b.chars.length + rng() * 3.5;
-    return scoreB - scoreA;
-  });
+  // Each word is scored once, before sorting: calling rng() inside the comparator would make
+  // the layout depend on the browser's sort algorithm, so one seed could give two puzzles.
+  const pool = seededShuffle(candidates, rng)
+    .map((word) => ({ word, score: word.chars.length + rng() * 3.5 }))
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.word);
 
   if (pool.length === 0) {
     return { grid, placements, score: -1, intersections: 0 };

@@ -2,6 +2,7 @@ import type { Language } from '@/lib/types';
 
 export interface StudioStrings {
   brand: string;
+  modePersonal: string;
   modeSingle: string;
   modeBooklet: string;
   ageGroupLabel: string;
@@ -107,6 +108,8 @@ export interface StudioStrings {
   includeTocLabel: string;
   showPageNumbersLabel: string;
   dropFirstPageLabel: string;
+  includeAnswersLabel: string;
+  answersOffHint: string;
   layoutModeLabel: string;
   layoutDuplex: string;
   layoutEnd: string;
@@ -151,6 +154,7 @@ export interface StudioStrings {
 export const STRINGS: Record<Language, StudioStrings> = {
   en: {
     brand: 'InkPress Studio',
+    modePersonal: 'My Book',
     modeSingle: 'Single Studio',
     modeBooklet: 'Booklet Builder',
     ageGroupLabel: 'Age Group',
@@ -252,6 +256,8 @@ export const STRINGS: Record<Language, StudioStrings> = {
     includeTocLabel: 'Table of Contents & checklist',
     showPageNumbersLabel: 'Show page numbers',
     dropFirstPageLabel: 'Drop first page',
+    includeAnswersLabel: 'Include answers',
+    answersOffHint: 'One page per puzzle. The coloring and practice backs are left out too.',
     layoutModeLabel: 'Page Pairing',
     layoutDuplex: 'Duplex (Front / Back)',
     layoutEnd: 'Answers at End',
@@ -263,7 +269,7 @@ export const STRINGS: Record<Language, StudioStrings> = {
     bookletSummary: (puzzles, pages, sheets) =>
       `${puzzles} puzzles · ${pages} pages · ${sheets} double-sided sheets`,
     defaultCoverTitleKids: 'Play & Learn Activity Book',
-    defaultCoverSubKids: 'Wide-path mazes and connect-the-dots with coloring pages on the back',
+    defaultCoverSubKids: 'Wide-path mazes, connect-the-dots and playful activities',
     defaultCoverTitleAdults: 'Large Print Puzzle Collection',
     defaultCoverSubAdults: 'Crosswords, geometric mazes, and detailed dot-to-dot plates',
     coverPreview: 'Cover Page',
@@ -295,6 +301,7 @@ export const STRINGS: Record<Language, StudioStrings> = {
   },
   fa: {
     brand: 'استودیو پازل',
+    modePersonal: 'کتاب من',
     modeSingle: 'ساخت تکی',
     modeBooklet: 'بوکلت‌ساز',
     ageGroupLabel: 'گروه سنی',
@@ -396,6 +403,8 @@ export const STRINGS: Record<Language, StudioStrings> = {
     includeTocLabel: 'فهرست و چک‌لیست پیشرفت',
     showPageNumbersLabel: 'شماره‌گذاری صفحات',
     dropFirstPageLabel: 'حذف صفحه اول',
+    includeAnswersLabel: 'همراه با پاسخ‌ها',
+    answersOffHint: 'هر پازل فقط یک صفحه دارد. صفحه‌های رنگ‌آمیزی و تمرینِ پشت برگ هم حذف می‌شوند.',
     layoutModeLabel: 'چیدمان صفحات',
     layoutDuplex: 'دوطرفه (رو و پشت)',
     layoutEnd: 'پاسخ‌ها در انتها',
@@ -407,7 +416,7 @@ export const STRINGS: Record<Language, StudioStrings> = {
     bookletSummary: (puzzles, pages, sheets) =>
       `${puzzles} پازل · ${pages} صفحه · ${sheets} برگ چاپ دوطرفه`,
     defaultCoverTitleKids: 'دفترچه سرگرمی و نقاشی',
-    defaultCoverSubKids: 'مازهای مسیرپهن و نقطه‌به‌نقطه همراه با صفحه رنگ‌آمیزی پشت هر برگ',
+    defaultCoverSubKids: 'مازهای مسیرپهن، نقطه‌به‌نقطه و بازی‌های شاد',
     defaultCoverTitleAdults: 'مجموعه پازل‌های چاپ درشت',
     defaultCoverSubAdults: 'جدول کلمات متقاطع، مازهای متنوع و طرح‌های نقطه‌به‌نقطه دقیق',
     coverPreview: 'جلد دفترچه',
