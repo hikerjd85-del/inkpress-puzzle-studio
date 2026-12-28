@@ -270,6 +270,11 @@ for (const [lang, ageGroup] of [['en', 'kids'], ['en', 'adults'], ['fa', 'kids']
 }
 console.log('  OK booklets without answers: one page per puzzle, no mention of a back page');
 
+for (const shape of [...getDotShapes('kids'), ...getDotShapes('adults')]) {
+  const text = `${shape.id} ${shape.titleEn} ${shape.titleFa}`;
+  assert(!/style|disney|paw.?patrol|bluey|spider|frozen|marvel|دیزنی|اسپایدر|بلویی|پاترول/i.test(text), `${shape.id}: named after an existing character`);
+}
+
 if (failures > 0) {
   console.error(`\nFAILED with ${failures} assertion errors.`);
   process.exit(1);
