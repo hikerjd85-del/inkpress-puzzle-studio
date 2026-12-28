@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  BookOpen,
   Bookmark,
   ChevronLeft,
   ChevronRight,
@@ -64,10 +63,11 @@ import {
 import { getKidsPairLabels } from '@/lib/render/mazeSvg';
 import { STRINGS } from '@/lib/i18n';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { BookMaker } from '@/components/BookMaker';
 import { LetterPreview } from '@/components/LetterPreview';
 import { ShapeGallery } from '@/components/ShapeGallery';
 
-type StudioMode = 'single' | 'booklet';
+type StudioMode = 'personal' | 'single' | 'booklet';
 type PreviewSide = 'front' | 'back';
 type StageView = 'front' | 'back' | 'gallery';
 type BookletSelection =
@@ -168,7 +168,7 @@ function getPuzzleDisplayTitle(p: AnyPuzzle, lang: Language): { title: string; s
 }
 
 export function StudioApp() {
-  const [mode, setMode] = useState<StudioMode>('single');
+  const [mode, setMode] = useState<StudioMode>('personal');
   const [lang, setLang] = useState<Language>('en');
   const [ageGroup, setAgeGroup] = useState<AgeGroup>('adults');
   const [puzzleType, setPuzzleType] = useState<PuzzleType>('crossword');
@@ -219,6 +219,7 @@ export function StudioApp() {
   const [coverSubtitle, setCoverSubtitle] = useState(STRINGS.en.defaultCoverSubAdults);
   const [coverDedication, setCoverDedication] = useState('');
   const [layoutMode, setLayoutMode] = useState<BookletLayoutMode>('duplex');
+  const [includeAnswers, setIncludeAnswers] = useState(true);
   const [shuffleOrder, setShuffleOrder] = useState(true);
   const [bookletSelection, setBookletSelection] = useState<BookletSelection>({ kind: 'cover' });
   const [savedPacks, setSavedPacks] = useState<SavedPack[]>([]);
@@ -310,6 +311,7 @@ export function StudioApp() {
       setCoverSubtitle(opts.coverSubtitle);
       setCoverDedication(opts.coverDedication || '');
       setLayoutMode(opts.layoutMode);
+      setIncludeAnswers(opts.includeAnswers !== false);
       const rebuilt = rehydrateBookletItems(payload.booklet.items);
       setBookletPuzzles(rebuilt);
       setMode('booklet');
@@ -433,6 +435,7 @@ export function StudioApp() {
       showPageNumbers,
       dropFirstPage,
       layoutMode,
+      includeAnswers,
       lang,
       ageGroup,
       usePersianDigits,
@@ -446,6 +449,7 @@ export function StudioApp() {
       showPageNumbers,
       dropFirstPage,
       layoutMode,
+      includeAnswers,
       lang,
       ageGroup,
       usePersianDigits,
@@ -494,8 +498,9 @@ export function StudioApp() {
       activeBookletSelection.side,
       activeBookletPageIdx + 1,
       showPageNumbers,
+      includeAnswers,
     );
-  }, [bookletPuzzles, activeBookletSelection, activeBookletPageIdx, bookletOptions, bookletPages, showPageNumbers]);
+  }, [bookletPuzzles, activeBookletSelection, activeBookletPageIdx, bookletOptions, bookletPages, showPageNumbers, includeAnswers]);
 
   const stepBookletPage = useCallback(
     (delta: -1 | 1) => {
@@ -872,9 +877,8 @@ export function StudioApp() {
       {/* Single Compact Top Bar */}
       <header className="min-h-[60px] shrink-0 bg-white border-b border-[#E2E8F0] px-4 lg:px-6 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 sticky top-0 z-20">
         <div className="flex items-center gap-3 shrink-0">
-          <div className="w-7 h-7 rounded-md bg-[#111827] flex items-center justify-center text-white shrink-0">
-            <BookOpen className="w-4 h-4" strokeWidth={2.2} />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" className="w-8 h-8 shrink-0" />
           <span className="text-[18px] font-extrabold tracking-[-0.025em] text-[#111827] whitespace-nowrap">
             {t.brand}
           </span>
@@ -887,6 +891,7 @@ export function StudioApp() {
             onChange={setMode}
             compact
             options={[
+              { value: 'personal', label: t.modePersonal },
               { value: 'single', label: t.modeSingle },
               {
                 value: 'booklet',
@@ -898,16 +903,18 @@ export function StudioApp() {
 
           <div className="h-5 w-px bg-[#E2E8F0] hidden sm:block" />
 
-          <SegmentedControl<AgeGroup>
-            ariaLabel="Age Group"
-            value={ageGroup}
-            onChange={handleAgeChange}
-            compact
-            options={[
-              { value: 'kids', label: t.ageKids },
-              { value: 'adults', label: t.ageAdults },
-            ]}
-          />
+          {mode !== 'personal' && (
+            <SegmentedControl<AgeGroup>
+              ariaLabel="Age Group"
+              value={ageGroup}
+              onChange={handleAgeChange}
+              compact
+              options={[
+                { value: 'kids', label: t.ageKids },
+                { value: 'adults', label: t.ageAdults },
+              ]}
+            />
+          )}
 
           <SegmentedControl<Language>
             ariaLabel="Language"
@@ -937,7 +944,9 @@ export function StudioApp() {
       </header>
 
       {/* Main Studio Body */}
-      {mode === 'single' ? (
+      {mode === 'personal' ? (
+        <BookMaker lang={lang} isExporting={isExporting} errorMsg={errorMsg} onExport={downloadPdf} />
+      ) : mode === 'single' ? (
         <main className="flex-1 flex flex-col lg:flex-row min-h-0">
           {/* Left Inspector Sidebar */}
           <aside className="w-full lg:w-[328px] shrink-0 bg-white border-b lg:border-b-0 lg:border-e border-[#E2E8F0] p-5 flex flex-col gap-5 overflow-y-auto">
@@ -1753,7 +1762,25 @@ export function StudioApp() {
                 />
               </label>
 
-              <div className="flex flex-col gap-1.5">
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className="text-[13.5px] text-[#374151]">{t.includeAnswersLabel}</span>
+                <input
+                  type="checkbox"
+                  checked={includeAnswers}
+                  onChange={(e) => {
+                    setIncludeAnswers(e.target.checked);
+                    // Stay on the same puzzle when its back page disappears.
+                    setBookletSelection((sel) => (sel.kind === 'puzzle' ? { ...sel, side: 'front' } : sel));
+                  }}
+                  className="w-4 h-4 accent-[#1D4ED8]"
+                />
+              </label>
+
+              {!includeAnswers && (
+                <p className="text-[13px] leading-relaxed text-[#475569]">{t.answersOffHint}</p>
+              )}
+
+              <div className={includeAnswers ? 'flex flex-col gap-1.5' : 'hidden'}>
                 <span className="text-[13px] font-medium text-[#374151]">{t.layoutModeLabel}</span>
                 <SegmentedControl<BookletLayoutMode>
                   ariaLabel={t.layoutModeLabel}

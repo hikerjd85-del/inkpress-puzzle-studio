@@ -172,11 +172,15 @@ export function generateTracing(opts: {
 export function generateShadowMatching(opts: {
   lang: Language;
   seed: number;
+  /** Restricts the drawing to these kids shapes (needs at least 5). */
+  shapeIds?: string[];
   usePersianDigits?: boolean;
 }): ShadowMatchingPuzzle {
   const { lang, seed, usePersianDigits = lang === 'fa' } = opts;
   const rng = createRng(seed);
-  const shuffledShapes = seededShuffle(getDotShapes('kids'), rng);
+  const allowed = opts.shapeIds;
+  const pool = allowed ? getDotShapes('kids').filter((s) => allowed.includes(s.id)) : getDotShapes('kids');
+  const shuffledShapes = seededShuffle(pool, rng);
 
   // Pick 5 distinct shapes, preferring distinct categories so silhouettes stay clear
   const chosen: typeof shuffledShapes = [];

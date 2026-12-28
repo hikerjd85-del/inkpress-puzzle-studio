@@ -8,7 +8,7 @@ import {
   generateSpotDifference,
   generateTracing,
 } from '../src/lib/engines/kidsActivitiesEngine';
-import { buildBookletPagePlan } from '../src/lib/render/letterPageHtml';
+import { buildBookletPagePlan, buildBookletSheets } from '../src/lib/render/letterPageHtml';
 import {
   decodeSharePack,
   encodeSharePack,
@@ -24,6 +24,42 @@ function assert(cond: boolean, msg: string) {
   if (!cond) {
     console.error(`FAIL: ${msg}`);
     failures++;
+  }
+}
+
+/** Runs `fn` with a different (still correct) sort algorithm, standing in for another browser. */
+function withOtherSort<T>(fn: () => T): T {
+  const native = Array.prototype.sort;
+  Array.prototype.sort = function insertionSort(this: unknown[], cmp?: (a: unknown, b: unknown) => number) {
+    if (!cmp) return native.call(this);
+    for (let i = 1; i < this.length; i++) {
+      const item = this[i];
+      let j = i - 1;
+      while (j >= 0 && cmp(this[j], item) > 0) {
+        this[j + 1] = this[j];
+        j--;
+      }
+      this[j + 1] = item;
+    }
+    return this;
+  };
+  try {
+    return fn();
+  } finally {
+    Array.prototype.sort = native;
+  }
+}
+
+function verifySameOnEveryDevice() {
+  console.log('=== Verifying Crosswords Match Across Browsers ===');
+  for (const lang of ['en', 'fa'] as const) {
+    for (const gridSize of [11, 13, 15] as const) {
+      const make = () =>
+        JSON.stringify(
+          generateCrossword({ lang, themeId: 'mixed', gridSize, seed: 4200 + gridSize, clueScale: 'large', usePersianDigits: lang === 'fa' }),
+        );
+      assert(make() === withOtherSort(make), `${lang}/${gridSize}: same seed gives a different crossword in another browser`);
+    }
   }
 }
 
@@ -58,6 +94,8 @@ function validateCrossword(cw: CrosswordPuzzle, label: string) {
   }
   console.log(`  OK ${label}: ${cw.rows}x${cw.cols}, ${totalWords} words (${cw.across.length}A/${cw.down.length}D), ${cw.intersections} crossings`);
 }
+
+verifySameOnEveryDevice();
 
 console.log('=== Verifying English Crosswords ===');
 for (const theme of getCrosswordThemes('en')) {
@@ -211,6 +249,31 @@ assert(decoded !== null && decoded.kind === 'booklet' && decoded.booklet?.items.
 const rehydrated = rehydrateBookletItems(decoded!.booklet!.items);
 assert(rehydrated.map((p) => p.id).join(',') === sampleBatch.map((p) => p.id).join(','), 'Rehydrated booklet IDs mismatch');
 console.log('  OK share URL round-trip matches every puzzle ID identically');
+
+for (const [lang, ageGroup] of [['en', 'kids'], ['en', 'adults'], ['fa', 'kids'], ['fa', 'adults']] as const) {
+  const puzzles = generateBookletBatch({
+    lang, ageGroup, usePersianDigits: lang === 'fa', seed: 77, crosswordCount: 2, mazeCount: 2, dotToDotCount: 2,
+    tracingCount: 1, shadowCount: 1, spotCount: 1, countColorCount: 1,
+  });
+  for (const layoutMode of ['duplex', 'answers-at-end'] as const) {
+    const opts: BookletOptions = {
+      includeCover: true, coverTitle: 'T', coverSubtitle: 'S', includeToc: true, layoutMode, lang, ageGroup,
+      usePersianDigits: lang === 'fa', includeAnswers: false,
+    };
+    const plan = buildBookletPagePlan(puzzles, opts);
+    const puzzlePages = plan.filter((e) => e.kind === 'puzzle');
+    assert(puzzlePages.length === puzzles.length && puzzlePages.every((e) => e.kind === 'puzzle' && e.side === 'front'), `${lang}/${ageGroup}/${layoutMode}: answers still in booklet`);
+    assert(plan.every((e, i) => e.pageNum === i + 1), `${lang}/${ageGroup}/${layoutMode}: page numbers have gaps`);
+    const html = buildBookletSheets(puzzles, opts).join('');
+    assert(!/on (the )?reverse|on the back|پشت (صفحه|برگ|همان)/.test(html), `${lang}/${ageGroup}/${layoutMode}: a page still points to a missing back`);
+  }
+}
+console.log('  OK booklets without answers: one page per puzzle, no mention of a back page');
+
+for (const shape of [...getDotShapes('kids'), ...getDotShapes('adults')]) {
+  const text = `${shape.id} ${shape.titleEn} ${shape.titleFa}`;
+  assert(!/style|disney|paw.?patrol|bluey|spider|frozen|marvel|دیزنی|اسپایدر|بلویی|پاترول/i.test(text), `${shape.id}: named after an existing character`);
+}
 
 if (failures > 0) {
   console.error(`\nFAILED with ${failures} assertion errors.`);

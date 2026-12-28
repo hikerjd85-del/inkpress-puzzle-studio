@@ -51,7 +51,11 @@ export function buildBookletPagePlan(
     }
   }
 
-  if (options.layoutMode === 'duplex') {
+  if (options.includeAnswers === false) {
+    for (let i = 0; i < puzzles.length; i++) {
+      plan.push({ kind: 'puzzle', index: i, side: 'front', pageNum: pageNum++ });
+    }
+  } else if (options.layoutMode === 'duplex') {
     for (let i = 0; i < puzzles.length; i++) {
       plan.push({ kind: 'puzzle', index: i, side: 'front', pageNum: pageNum++ });
       plan.push({ kind: 'puzzle', index: i, side: 'back', pageNum: pageNum++ });
@@ -111,6 +115,7 @@ function renderCrosswordSheet(
   side: 'front' | 'back',
   pageNum?: number,
   showPageNumbers = true,
+  hasBack = true,
 ): string {
   const { lang, usePersianDigits } = puzzle;
   const dir = lang === 'fa' ? 'rtl' : 'ltr';
@@ -149,8 +154,8 @@ function renderCrosswordSheet(
     const heading = lang === 'fa' ? `جدول کلمات متقاطع · ${puzzle.themeTitle}` : `${puzzle.themeTitle} Crossword`;
     const sub =
       lang === 'fa'
-        ? `فونت درشت · ${formatNumber(puzzle.across.length + puzzle.down.length, lang, usePersianDigits)} کلمه · پاسخ در پشت صفحه`
-        : `Large Print · ${puzzle.across.length + puzzle.down.length} words · Answer key on reverse`;
+        ? `فونت درشت · ${formatNumber(puzzle.across.length + puzzle.down.length, lang, usePersianDigits)} کلمه${hasBack ? ' · پاسخ در پشت صفحه' : ''}`
+        : `Large Print · ${puzzle.across.length + puzzle.down.length} words${hasBack ? ' · Answer key on reverse' : ''}`;
 
     return `<div class="letter-sheet" dir="${dir}" style="width:8.5in;height:11in;padding:0.48in 0.52in 0.42in;box-sizing:border-box;background:#FFFFFF;color:#111827;font-family:${font};display:flex;flex-direction:column;overflow:hidden;">
       <div style="display:flex;align-items:baseline;justify-content:space-between;padding-bottom:8pt;border-bottom:1.5pt solid #111827;margin-bottom:14pt;">
@@ -226,6 +231,7 @@ function renderMazeSheet(
   side: 'front' | 'back',
   pageNum?: number,
   showPageNumbers = true,
+  hasBack = true,
 ): string {
   const { lang, usePersianDigits, ageGroup, geometry } = puzzle;
   const isKids = ageGroup === 'kids';
@@ -294,8 +300,8 @@ function renderMazeSheet(
       usePersianDigits,
       side === 'front'
         ? lang === 'fa'
-          ? 'استودیو پازل · پاسخ در پشت صفحه'
-          : 'InkPress Studio · Solution on reverse'
+          ? hasBack ? 'استودیو پازل · پاسخ در پشت صفحه' : 'استودیو پازل · ماز'
+          : hasBack ? 'InkPress Studio · Solution on reverse' : 'InkPress Studio · Maze'
         : lang === 'fa'
           ? 'استودیو پازل · پاسخنامه ماز'
           : 'InkPress Studio · Maze Answer Key',
@@ -309,6 +315,7 @@ function renderDotToDotSheet(
   side: 'front' | 'back',
   pageNum?: number,
   showPageNumbers = true,
+  hasBack = true,
 ): string {
   const { lang, usePersianDigits, ageGroup } = puzzle;
   const isKids = ageGroup === 'kids';
@@ -346,8 +353,8 @@ function renderDotToDotSheet(
 
   let adultFrontSub =
     lang === 'fa'
-      ? 'از حلقه آبی شروع کن · هر حلقه آبی شروع خط جدید است · طرح کامل پشت صفحه'
-      : 'Connect from the blue ring · Each blue ring starts a new line · Reveal on reverse';
+      ? `از حلقه آبی شروع کن · هر حلقه آبی شروع خط جدید است${hasBack ? ' · طرح کامل پشت صفحه' : ''}`
+      : `Connect from the blue ring · Each blue ring starts a new line${hasBack ? ' · Reveal on reverse' : ''}`;
   if (numbering === 'skip2') {
     adultFrontSub =
       lang === 'fa'
@@ -364,8 +371,8 @@ function renderDotToDotSheet(
     side === 'front'
       ? isKids
         ? lang === 'fa'
-          ? `از ${oneStr} تا ${dotCountStr} · شکل کامل برای رنگ‌آمیزی پشت صفحه است`
-          : `Count from 1 to ${dotCountStr} · Coloring page on the reverse`
+          ? `از ${oneStr} تا ${dotCountStr}${hasBack ? ' · شکل کامل برای رنگ‌آمیزی پشت صفحه است' : ' را به ترتیب وصل کن'}`
+          : `Count from 1 to ${dotCountStr}${hasBack ? ' · Coloring page on the reverse' : ' and connect the dots'}`
         : adultFrontSub
       : isKids
         ? lang === 'fa'
@@ -515,6 +522,7 @@ function renderKidsActivitySheet(
   side: 'front' | 'back',
   pageNum?: number,
   showPageNumbers = true,
+  hasBack = true,
 ): string {
   const { lang, usePersianDigits } = puzzle;
   const dir = lang === 'fa' ? 'rtl' : 'ltr';
@@ -537,7 +545,9 @@ function renderKidsActivitySheet(
         : lang === 'fa' ? 'صفحه تمرین آزاد!' : 'Free Practice Page!';
     sub =
       side === 'front'
-        ? lang === 'fa' ? 'از نقطه آبی شروع کن · صفحه تمرین پشت برگ است' : 'Start at the blue dot · Extra practice rows on reverse'
+        ? lang === 'fa'
+          ? `از نقطه آبی شروع کن${hasBack ? ' · صفحه تمرین پشت برگ است' : ''}`
+          : `Start at the blue dot${hasBack ? ' · Extra practice rows on reverse' : ''}`
         : lang === 'fa' ? 'خودت روی خط‌چین‌ها بنویس و ستاره‌ها را رنگ کن' : 'Try writing on your own and color a star for each row';
     footerNote = lang === 'fa' ? 'استودیو پازل · تمرین دست‌ورزی' : 'InkPress Studio · Tracing Sheet';
   } else if (puzzle.kind === 'shadow-matching') {
@@ -548,7 +558,7 @@ function renderKidsActivitySheet(
         : lang === 'fa' ? 'پاسخ تطبیق سایه‌ها' : 'Shadow Matching Answer Key';
     sub =
       side === 'front'
-        ? lang === 'fa' ? 'از نقطه آبی خط بکش · پاسخ پشت صفحه است' : 'Draw a line from each blue dot to its matching shadow'
+        ? lang === 'fa' ? `از نقطه آبی خط بکش${hasBack ? ' · پاسخ پشت صفحه است' : ''}` : 'Draw a line from each blue dot to its matching shadow'
         : lang === 'fa' ? 'هر رنگ و عدد جفت درست را نشان می‌دهد' : 'Follow the colored lines and numbers to check your matches';
     footerNote = lang === 'fa' ? 'استودیو پازل · تطبیق سایه' : 'InkPress Studio · Shadow Matching';
   } else if (puzzle.kind === 'spot-difference') {
@@ -624,17 +634,18 @@ export function renderPuzzleSheetHtml(
   side: 'front' | 'back',
   pageNum?: number,
   showPageNumbers = true,
+  hasBack = true,
 ): string {
   if (puzzle.kind === 'crossword') {
-    return renderCrosswordSheet(puzzle, side, pageNum, showPageNumbers);
+    return renderCrosswordSheet(puzzle, side, pageNum, showPageNumbers, hasBack);
   }
   if (puzzle.kind === 'maze') {
-    return renderMazeSheet(puzzle, side, pageNum, showPageNumbers);
+    return renderMazeSheet(puzzle, side, pageNum, showPageNumbers, hasBack);
   }
   if (puzzle.kind === 'dot-to-dot') {
-    return renderDotToDotSheet(puzzle, side, pageNum, showPageNumbers);
+    return renderDotToDotSheet(puzzle, side, pageNum, showPageNumbers, hasBack);
   }
-  return renderKidsActivitySheet(puzzle, side, pageNum, showPageNumbers);
+  return renderKidsActivitySheet(puzzle, side, pageNum, showPageNumbers, hasBack);
 }
 
 export function renderCoverSheetHtml(options: BookletOptions, puzzleCount: number): string {
@@ -652,8 +663,8 @@ export function renderCoverSheetHtml(options: BookletOptions, puzzleCount: numbe
 
   const countText =
     lang === 'fa'
-      ? `${formatNumber(puzzleCount, lang, usePersianDigits)} پازل متنوع با پاسخنامه و صفحه رنگ‌آمیزی`
-      : `${puzzleCount} Curated Puzzles · Front & Back Home Print`;
+      ? `${formatNumber(puzzleCount, lang, usePersianDigits)} پازل متنوع${options.includeAnswers === false ? '' : ' با پاسخنامه و صفحه رنگ‌آمیزی'}`
+      : `${puzzleCount} Curated Puzzles${options.includeAnswers === false ? '' : ' · Front & Back Home Print'}`;
 
   // Clean geometric vector emblem for editorial cover
   const emblem = `<svg viewBox="0 0 360 360" style="width:2.7in;height:2.7in;display:block;margin:0 auto;">
@@ -709,10 +720,14 @@ export function renderInsideCoverSheetHtml(options: BookletOptions): string {
 
   const label =
     lang === 'fa' ? 'این دفترچه پازل متعلق به:' : 'This Puzzle Book Belongs To';
+  const hasAnswers = options.includeAnswers !== false;
   const tipTitle =
-    lang === 'fa' ? 'راهنمای چاپ دوطرفه خانگی' : 'Home Printing Note';
-  const tipText =
-    lang === 'fa'
+    lang === 'fa' ? (hasAnswers ? 'راهنمای چاپ دوطرفه خانگی' : 'راهنمای چاپ خانگی') : 'Home Printing Note';
+  const tipText = !hasAnswers
+    ? lang === 'fa'
+      ? 'روی کاغذ US Letter چاپ کنید. این دفترچه پاسخنامه ندارد.'
+      : 'Print on US Letter paper. This booklet has no answer pages.'
+    : lang === 'fa'
       ? 'در تنظیمات پرینتر گزینه Double-Sided (Flip on Long Edge) را انتخاب کنید تا پاسخ هر جدول و ماز، و همچنین طرح کامل هر نقطه‌به‌نقطه دقیقاً در پشت همان صفحه چاپ شود.'
       : 'Print double-sided (Flip on Long Edge) on US Letter paper. Every puzzle sits on the front of its sheet, with its solution or coloring page directly on the back.';
 
@@ -919,6 +934,6 @@ export function buildBookletSheets(
     if (entry.kind === 'inside-cover') return renderInsideCoverSheetHtml(options);
     if (entry.kind === 'toc') return renderTocSheetHtml(puzzles, options, plan, entry.pageNum);
     if (entry.kind === 'toc-back') return renderProgressBackSheetHtml(options, puzzles.length, entry.pageNum);
-    return renderPuzzleSheetHtml(puzzles[entry.index], entry.side, entry.pageNum, showPageNumbers);
+    return renderPuzzleSheetHtml(puzzles[entry.index], entry.side, entry.pageNum, showPageNumbers, options.includeAnswers !== false);
   });
 }

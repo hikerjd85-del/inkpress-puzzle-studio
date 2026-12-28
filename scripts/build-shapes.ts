@@ -88,238 +88,14 @@ function buildKidsShapes(): DotShapeDefinition[] {
     'C 670 225 625 130 500 130 Z';
 
   return [
-    // === 10 CARTOON HERO & STORYBOOK CHARACTERS ===
-    {
-      id: 'kids-paw-pup',
-      ageGroup: 'kids',
-      titleEn: 'Rescue Pup Hero (Paw Patrol Style)',
-      titleFa: 'سگ امدادگر (پاو پاترول)',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 16,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 300 325 C 295 190 400 135 500 135 C 600 135 705 190 700 325 L 765 340 L 745 385 C 835 415 865 565 805 660 C 765 715 715 685 700 635 C 690 735 615 815 500 815 C 385 815 310 735 300 635 C 285 685 235 715 195 660 C 135 565 165 415 255 385 L 235 340 Z',
-      ],
-      hintPaths: [
-        circlePath(410, 505, 28, 16),
-        circlePath(590, 505, 28, 16),
-        ellipsePath(500, 585, 42, 28, 16),
-      ],
-      coloringPaths: [
-        // Peaked rescue patrol cap + brim + badge
-        'M 255 385 Q 500 340 745 385',
-        'M 300 325 Q 500 285 700 325',
-        'M 500 190 L 545 208 L 535 268 L 500 292 L 465 268 L 455 208 Z',
-        circlePath(500, 248, 14, 12),
-        circlePath(482, 226, 7, 8),
-        circlePath(500, 218, 7, 8),
-        circlePath(518, 226, 7, 8),
-        // Floppy ear separation lines
-        'M 300 410 Q 325 535 300 635',
-        'M 700 410 Q 675 535 700 635',
-        // Big expressive cartoon eyes & smile
-        circlePath(410, 505, 38, 20),
-        circlePath(590, 505, 38, 20),
-        circlePath(410, 505, 18, 14),
-        circlePath(590, 505, 18, 14),
-        circlePath(401, 495, 7, 10),
-        circlePath(581, 495, 7, 10),
-        ellipsePath(500, 585, 46, 30, 18),
-        'M 500 615 L 500 660 M 415 655 Q 460 715 500 660 Q 540 715 585 655',
-        'M 470 688 C 470 740 530 740 530 688',
-        // Rescue collar & shield tag
-        'M 375 805 Q 500 845 625 805 L 615 848 Q 500 885 385 848 Z',
-        'M 472 848 L 528 848 L 522 900 L 500 918 L 478 900 Z',
-      ],
-    },
-    {
-      id: 'kids-bluey-pup',
-      ageGroup: 'kids',
-      titleEn: 'Blue Heeler Pup (Bluey Style)',
-      titleFa: 'توله‌سگ آبی (بلویی)',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 16,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 295 360 L 245 120 L 425 275 L 575 275 L 755 120 L 705 360 L 715 705 C 715 805 635 855 500 855 C 365 855 285 805 285 705 Z',
-      ],
-      hintPaths: [
-        ellipsePath(425, 495, 38, 52, 18),
-        ellipsePath(575, 495, 38, 52, 18),
-        ellipsePath(500, 585, 46, 30, 16),
-      ],
-      coloringPaths: [
-        // Tall inner ear triangles
-        'M 310 315 L 285 185 L 395 285 Z',
-        'M 690 315 L 715 185 L 605 285 Z',
-        // Classic playful forehead patches & brow
-        'M 295 360 Q 385 400 445 350 L 445 275',
-        'M 705 360 Q 615 400 555 350 L 555 275',
-        'M 455 340 L 545 340 L 545 415 L 455 415 Z',
-        // Eyebrows
-        'M 378 415 Q 425 385 468 415',
-        'M 532 415 Q 575 385 622 415',
-        // Tall oval cartoon eyes
-        ellipsePath(425, 495, 44, 58, 22),
-        ellipsePath(575, 495, 44, 58, 22),
-        ellipsePath(432, 505, 18, 24, 14),
-        ellipsePath(568, 505, 18, 24, 14),
-        // Rectangular playful snout outline + big smile
-        'M 285 570 C 285 540 715 540 715 570 C 715 735 635 765 500 765 C 365 765 285 735 285 570 Z',
-        ellipsePath(500, 588, 50, 32, 18),
-        'M 385 660 Q 500 750 615 660',
-        'M 412 678 Q 500 710 588 678',
-      ],
-    },
-    {
-      id: 'kids-spider-hero',
-      ageGroup: 'kids',
-      titleEn: 'Web Hero Mask (Spiderman Style)',
-      titleFa: 'ماسک اسپایدرمن',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 14,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 500 115 C 675 115 790 250 790 455 C 790 660 665 865 500 885 C 335 865 210 660 210 455 C 210 250 325 115 500 115 Z',
-      ],
-      hintPaths: [
-        'M 275 435 Q 375 405 465 510 Q 385 595 295 540 Z',
-        'M 725 435 Q 625 405 535 510 Q 615 595 705 540 Z',
-      ],
-      coloringPaths: [
-        // Bold expressive superhero eye lenses with outer frame
-        'M 262 422 Q 378 390 478 512 Q 388 614 282 552 Z',
-        'M 290 448 Q 372 422 452 510 Q 382 580 308 532 Z',
-        'M 738 422 Q 622 390 522 512 Q 612 614 718 552 Z',
-        'M 710 448 Q 628 422 548 510 Q 618 580 692 532 Z',
-        // Radiating web spokes from nose center (500, 520)
-        'M 500 520 L 500 115 M 500 520 L 500 885 M 500 520 L 210 455 M 500 520 L 790 455',
-        'M 500 520 L 295 210 M 500 520 L 705 210 M 500 520 L 280 715 M 500 520 L 720 715',
-        // Concentric curved web arcs
-        'M 340 245 Q 420 270 500 245 Q 580 270 660 245',
-        'M 255 340 Q 380 375 500 340 Q 620 375 745 340',
-        'M 290 665 Q 400 635 500 665 Q 600 635 710 665',
-        'M 365 775 Q 435 745 500 775 Q 565 745 635 775',
-      ],
-    },
-    {
-      id: 'kids-magic-mouse',
-      ageGroup: 'kids',
-      titleEn: 'Magic Cartoon Mouse (Disney Style)',
-      titleFa: 'موش کارتونی شاد (دیزنی)',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 16,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 335 335 C 335 165 110 135 110 295 C 110 435 235 455 295 435 C 245 520 250 675 335 765 C 405 835 595 835 665 765 C 750 675 755 520 705 435 C 765 455 890 435 890 295 C 890 135 665 165 665 335 C 605 290 395 290 335 335 Z',
-      ],
-      hintPaths: [
-        ellipsePath(435, 515, 26, 48, 16),
-        ellipsePath(565, 515, 26, 48, 16),
-        ellipsePath(500, 615, 38, 24, 16),
-      ],
-      coloringPaths: [
-        // Classic curved face mask outline
-        'M 500 415 C 435 355 345 420 355 545 C 305 565 295 665 365 730 C 420 785 580 785 635 730 C 705 665 695 565 645 545 C 655 420 565 355 500 415 Z',
-        // Eyes + cute nose + big happy grin
-        ellipsePath(440, 515, 28, 52, 20),
-        ellipsePath(560, 515, 28, 52, 20),
-        ellipsePath(445, 530, 13, 22, 14),
-        ellipsePath(555, 530, 13, 22, 14),
-        ellipsePath(500, 615, 42, 26, 18),
-        'M 378 655 Q 500 755 622 655',
-        'M 365 645 Q 382 655 385 675 M 635 645 Q 618 655 615 675',
-        // Cute bowtie/buttons accent beneath chin
-        'M 500 845 L 430 810 L 430 880 Z M 500 845 L 570 810 L 570 880 Z',
-        circlePath(500, 845, 18, 14),
-      ],
-    },
-    {
-      id: 'kids-disney-castle',
-      ageGroup: 'kids',
-      titleEn: 'Storybook Magic Castle',
-      titleFa: 'قلعه رویایی دیزنی',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 18,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 500 105 L 560 285 L 560 445 L 650 445 L 705 265 L 760 445 L 820 445 L 820 855 L 180 855 L 180 445 L 240 445 L 295 265 L 350 445 L 440 445 L 440 285 Z',
-      ],
-      hintPaths: [
-        'M 425 855 L 425 655 Q 500 565 575 655 L 575 855',
-        'M 500 105 L 500 55',
-      ],
-      coloringPaths: [
-        // Flags atop spires
-        'M 500 105 L 500 55 L 565 72 L 500 90',
-        'M 295 265 L 295 218 L 350 232 L 295 246',
-        'M 705 265 L 705 218 L 760 232 L 705 246',
-        // Battlements & balconies
-        'M 440 285 L 560 285 M 240 445 L 350 445 M 650 445 L 760 445',
-        'M 180 515 L 820 515',
-        // Grand archway gate + side windows
-        'M 422 855 L 422 650 Q 500 555 578 650 L 578 855',
-        'M 500 595 L 500 855 M 422 720 L 578 720',
-        'M 472 340 L 528 340 L 528 415 L 472 415 Z',
-        circlePath(295, 585, 28, 16),
-        circlePath(705, 585, 28, 16),
-        'M 265 695 L 325 695 L 325 780 L 265 780 Z',
-        'M 675 695 L 735 695 L 735 780 L 675 780 Z',
-        // Sparkling fairy stars
-        polyPath(starPoints(175, 195, 36, 15, 5)),
-        polyPath(starPoints(835, 175, 32, 13, 5)),
-        'M 110 855 L 890 855',
-      ],
-    },
-    {
-      id: 'kids-ice-princess',
-      ageGroup: 'kids',
-      titleEn: 'Snow Princess (Frozen Style)',
-      titleFa: 'پرنسس برفی',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
-      defaultDots: 18,
-      viewBox: [0, 0, 1000, 1000],
-      dotPaths: [
-        'M 500 135 L 545 205 L 615 170 L 605 265 C 685 320 715 445 675 565 L 755 855 L 245 855 L 325 565 C 285 445 315 320 395 265 L 385 170 L 455 205 Z',
-      ],
-      hintPaths: [
-        circlePath(445, 405, 18, 14),
-        circlePath(555, 405, 18, 14),
-        'M 455 475 Q 500 515 545 475',
-      ],
-      coloringPaths: [
-        // Sparkling tiara & jewel
-        'M 395 265 Q 500 225 605 265',
-        polyPath([[500, 175], [520, 215], [500, 240], [480, 215]]),
-        // Expressive eyes, smile & wavy hair
-        circlePath(445, 405, 24, 16),
-        circlePath(555, 405, 24, 16),
-        circlePath(440, 398, 9, 10),
-        circlePath(550, 398, 9, 10),
-        'M 450 472 Q 500 518 550 472',
-        'M 335 395 C 405 330 455 315 500 315 C 545 315 595 330 665 395',
-        // Side braid flowing down shoulder
-        'M 365 555 Q 325 625 365 690 Q 395 745 355 795',
-        // Snowflake emblem on dress
-        'M 355 625 Q 500 585 645 625',
-        'M 500 665 L 500 815 M 440 740 L 560 740 M 458 698 L 542 782 M 542 698 L 458 782',
-        circlePath(195, 315, 22, 12),
-        circlePath(805, 295, 18, 12),
-      ],
-    },
+    // === STORYBOOK FRIENDS (original characters only) ===
     {
       id: 'kids-mermaid',
       ageGroup: 'kids',
-      titleEn: 'Little Mermaid',
+      titleEn: 'Friendly Mermaid',
       titleFa: 'پری دریایی کوچولو',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
+      categoryEn: 'Storybook Friends',
+      categoryFa: 'دوستان قصه‌ها',
       defaultDots: 18,
       viewBox: [0, 0, 1000, 1000],
       dotPaths: [
@@ -357,8 +133,8 @@ function buildKidsShapes(): DotShapeDefinition[] {
       ageGroup: 'kids',
       titleEn: 'Baby Lion Cub',
       titleFa: 'شیر کوچولو',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
+      categoryEn: 'Storybook Friends',
+      categoryFa: 'دوستان قصه‌ها',
       defaultDots: 18,
       viewBox: [0, 0, 1000, 1000],
       dotPaths: [
@@ -391,8 +167,8 @@ function buildKidsShapes(): DotShapeDefinition[] {
       ageGroup: 'kids',
       titleEn: 'Rescue Fire Truck',
       titleFa: 'ماشین آتش‌نشانی',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
+      categoryEn: 'Storybook Friends',
+      categoryFa: 'دوستان قصه‌ها',
       defaultDots: 16,
       viewBox: [0, 0, 1000, 1000],
       dotPaths: [
@@ -425,8 +201,8 @@ function buildKidsShapes(): DotShapeDefinition[] {
       ageGroup: 'kids',
       titleEn: 'Little Superhero',
       titleFa: 'ابرقهرمان کوچولو',
-      categoryEn: 'Cartoon Heroes',
-      categoryFa: 'شخصیت‌های کارتونی',
+      categoryEn: 'Storybook Friends',
+      categoryFa: 'دوستان قصه‌ها',
       defaultDots: 18,
       viewBox: [0, 0, 1000, 1000],
       dotPaths: [
@@ -1408,7 +1184,7 @@ function buildAdultsShapes(): DotShapeDefinition[] {
     {
       id: 'adults-mystery-lion-mosaic',
       ageGroup: 'adults',
-      titleEn: 'Geometric Lion King',
+      titleEn: 'Geometric Lion',
       titleFa: 'شیر موزاییکی',
       categoryEn: 'Geometric & Mandala',
       categoryFa: 'هندسی و ماندالا',
